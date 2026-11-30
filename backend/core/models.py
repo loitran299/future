@@ -54,6 +54,7 @@ class Channel(SQLModel, table=True):
     name: str = ""
     niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
     daily_quota: int = 5  # số bài tối đa mỗi ngày
+    voice_style: str = ""  # gợi ý giọng đọc cố định của kênh, vd "giọng nữ trẻ, vui, nói nhanh"
     enabled: bool = True
     created_at: datetime = Field(default_factory=_now)
 
@@ -67,7 +68,9 @@ class Video(SQLModel, table=True):
     run_date: date = Field(index=True)
     status: VideoStatus = VideoStatus.PLANNED
     template: str = ""  # mẫu kịch bản
+    attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
+    workdir: str = ""  # thư mục chứa file của video (tương đối với AFF_OUTPUT_DIR)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 

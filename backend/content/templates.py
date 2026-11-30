@@ -1,0 +1,25 @@
+"""Mẫu kịch bản xoay vòng (docs/wiki/workflows/daily-run.md bước 3).
+
+Mỗi mẫu là một cách kể khác nhau để video của cùng kênh không lặp cấu trúc.
+Thêm mẫu: thêm một phần tử vào TEMPLATES, giữ `key` ngắn, không dấu.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Template:
+    key: str
+    name: str
+    guide: str
+
+
+TEMPLATES: list[Template] = [
+    Template("review", "Review nhanh", "Mở bằng kết quả/ấn tượng mạnh nhất, rồi 2–3 điểm đáng tiền, kết bằng giá và lời mời xem link."),
+    Template("problem", "Nỗi đau → giải pháp", "Mở bằng một phiền toái quen thuộc hằng ngày, giới thiệu sản phẩm như cách giải quyết, nêu 2 điểm cụ thể."),
+    Template("reasons", "3 lý do nên mua", "Hook kiểu 'đây là 3 lý do...', mỗi câu một lý do cụ thể, câu cuối chốt giá."),
+    Template("tips", "Mẹo dùng", "Hook là một mẹo bất ngờ, hướng dẫn 2–3 cách dùng hay của sản phẩm, kết bằng nơi mua."),
+    Template("price", "Săn deal", "Hook nhấn vào giá/độ đáng tiền so với ngoài tiệm, nêu số đã bán và đánh giá để tạo tin tưởng."),
+    Template("gift", "Gợi ý quà tặng", "Hook gợi ý món quà cho người thân/bạn bè, nêu vì sao hợp làm quà, kết bằng giá."),
+]
+BY_KEY = {t.key: t for t in TEMPLATES}

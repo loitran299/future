@@ -9,7 +9,7 @@ updated: 2026-11-30
 # Module muse-client và đo quota
 
 ## Protocol (`providers/base.py`)
-`LLMProvider.complete` · `ImageProvider.generate_image` · `VideoGenProvider.generate_video(I2VRequest)` · `TTSProvider.synthesize` · `VLMProvider.ask`. Trả `GenResult(path, cost_usd, meta)`; Muse có `cost_usd = 0`.
+`LLMProvider.complete` · `ImageProvider.generate_image` · `VideoGenProvider.generate_video(I2VRequest)` · `TTSProvider.synthesize` · `VLMProvider.ask` (nhận một hoặc nhiều ảnh). Trả `GenResult(path, cost_usd, meta)`; Muse có `cost_usd = 0`.
 
 ## `MuseClient` (`providers/muse.py`)
 - Cài đủ các Protocol trên bằng các endpoint ở [muse-bridge](../architecture/muse-bridge.md). Ảnh local được gửi dạng data URI.
@@ -22,7 +22,7 @@ updated: 2026-11-30
 2. `aff muse-probe --kind video --count 3 --image anh_sp.jpg` (tương tự `chat`, `image`, `speech`).
 3. Lệnh đọc % đã dùng trước/sau, in "% mỗi lần gọi" và "khoảng N lần mỗi kỳ quota cho 1 tài khoản".
 
-Đây là điều kiện qua tuần 1 ([roadmap](../roadmap.md)). Ghi kết quả đo vào [muse-bridge](../architecture/muse-bridge.md).
+Không còn là điều kiện qua tuần 1 (D10 trong [decisions](../architecture/decisions.md)); giữ lệnh để ước tính cần bao nhiêu tài khoản.
 
 ## Liên quan
 - [muse-bridge](../architecture/muse-bridge.md) · [decisions](../architecture/decisions.md) D4 · [cli](cli.md)

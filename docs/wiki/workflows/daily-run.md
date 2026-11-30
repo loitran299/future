@@ -2,7 +2,7 @@
 title: Luồng chạy đêm
 summary: 6 bước máy làm mỗi đêm - săn SP, link subid, kịch bản, clip + giọng, ghép video, hàng chờ theo kênh. Mỗi bước có trạng thái riêng để chạy lại.
 status: partial
-sources: [backend/pipeline/planner.py, backend/links/files.py]
+sources: [backend/pipeline/planner.py, backend/links/files.py, backend/pipeline/runner.py]
 updated: 2026-11-30
 ---
 
@@ -15,7 +15,7 @@ updated: 2026-11-30
 5. **Ghép video.** FFmpeg 9:16, 15–30 giây: clip + giọng + phụ đề + giá + CTA.
 6. **Hàng chờ.** Gán video vào kênh đúng ngách, mỗi kênh một biến thể; đếm đủ số bài/kênh.
 
-Hiện có code: bước 1 (`aff import-products`, CSV) và bước 2 (`aff plan-day`, `aff import-links`), xem [links](../modules/links.md). Bước 3–6 làm ở tuần 2–3.
+Hiện có code: bước 1 (`aff import-products`, CSV), bước 2 (`aff plan-day`, `aff import-links`, xem [links](../modules/links.md)), bước 3–6 (`aff make`, xem [production](../modules/production.md)).
 
 Lỗi một bước: thử lại, rồi đánh dấu `needs_review`, không làm hỏng cả lô. Tắt máy giữa chừng thì chạy tiếp từ bước dở.
 

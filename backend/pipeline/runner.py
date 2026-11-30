@@ -1,0 +1,138 @@
+"""Chạy các bước sản xuất cho từng video (docs/wiki/workflows/daily-run.md bước 3–6).
+
+planned/link_ready → script → scripted → media → media_ready → compose → composed
+→ queue (cần short link) → queued.
+
+Mỗi bước thành công thì lưu trạng thái ngay, nên tắt máy giữa chừng chạy lại sẽ tiếp từ
+bước dở. Lỗi: tăng `attempts`, ghi `error`; quá `max_attempts` thì `failed`.
+"""
+
+import logging
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+from sqlalchemy.engine import Engine
+from sqlmodel import Session, select
+
+from backend.compose.video import ComposeOptions, compose, pick_music
+from backend.content.script import Script, write_script
+from backend.core.config import Settings
+from backend.core.models import AffiliateLink, Channel, Product, Video, VideoStatus
+from backend.media.generate import Media, make_media
+from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
+
+log = logging.getLogger(__name__)
+
+TODO = (VideoStatus.PLANNED, VideoStatus.LINK_READY, VideoStatus.SCRIPTED, VideoStatus.MEDIA_READY, VideoStatus.COMPOSED)
+
+
+@dataclass
+class Providers:
+    llm: LLMProvider
+    video: VideoGenProvider
+    tts: TTSProvider
+    vlm: VLMProvider | None
+
+
+def workdir_for(settings: Settings, video: Video, channel: Channel) -> Path:
+    return settings.output_dir / f"{video.run_date:%Y-%m-%d}" / channel.code / f"v{video.id}"
+
+
+def _finish_queue(workdir: Path, script: Script, link: AffiliateLink) -> None:
+    (workdir / "link.txt").write_text(link.short_link + "\n", encoding="utf-8")
+    (workdir / "comment.txt").write_text(f"{script.comment}\n{link.short_link}\n", encoding="utf-8")
+
+
+def process_video(engine: Engine, video_id: int, settings: Settings, p: Providers, log_fn: Callable[[str], None] = print) -> VideoStatus:
+    with Session(engine) as s:
+        v = s.get(Video, video_id)
+        ch = s.get(Channel, v.channel_id)
+        product = s.get(Product, v.product_id)
+        link = s.exec(select(AffiliateLink).where(AffiliateLink.video_id == v.id)).first()
+        wd = workdir_for(settings, v, ch)
+        v.workdir = str(wd.relative_to(settings.output_dir)) if wd.is_relative_to(settings.output_dir) else str(wd)
+        tag = f"[{ch.code} v{v.id}]"
+
+        def step(name: str, fn: Callable[[], VideoStatus]) -> bool:
+            try:
+                v.status = fn()
+                v.attempts, v.error = 0, None
+                ok = True
+            except Exception as e:  # noqa: BLE001 - mọi lỗi của một bước đều ghi lại để thử lại sau
+                v.attempts += 1
+                v.error = f"{name}: {e}"[:1000]
+                if v.attempts >= settings.max_attempts:
+                    v.status = VideoStatus.FAILED
+                log_fn(f"{tag} lỗi ở bước {name} (lần {v.attempts}): {e}")
+                ok = False
+            v.updated_at = datetime.now(timezone.utc)
+            s.add(v)
+            s.commit()
+            return ok
+
+        if v.status in (VideoStatus.PLANNED, VideoStatus.LINK_READY):
+            n = settings.ai_clips
+            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1)), VideoStatus.SCRIPTED)[1]):
+                return v.status
+            log_fn(f"{tag} xong kịch bản ({v.template})")
+
+        if v.status == VideoStatus.SCRIPTED:
+            script = Script.load(wd / "script.json")
+
+            def media_step():
+                make_media(
+                    script, [u for u in product.image_urls.split("\n") if u], wd, p.video, p.tts, p.vlm,
+                    ai_clips=settings.ai_clips, clip_seconds=settings.clip_seconds, qc_min_score=settings.qc_min_score,
+                    voice_style=ch.voice_style or settings.voice_style,
+                )
+                return VideoStatus.MEDIA_READY
+
+            if not step("hình + giọng", media_step):
+                return v.status
+            log_fn(f"{tag} xong hình + giọng")
+
+        if v.status == VideoStatus.MEDIA_READY:
+            script, media = Script.load(wd / "script.json"), Media.load(wd / "media.json")
+            opts = ComposeOptions(
+                width=settings.video_width, height=settings.video_height, clip_seconds=settings.clip_seconds,
+                font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
+            )
+            if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts), VideoStatus.COMPOSED)[1]):
+                return v.status
+            log_fn(f"{tag} xong video: {wd / 'video.mp4'}")
+
+        if v.status == VideoStatus.COMPOSED and link and link.short_link:
+            script = Script.load(wd / "script.json")
+            step("hàng chờ", lambda: (_finish_queue(wd, script, link), VideoStatus.QUEUED)[1])
+        return v.status
+
+
+def run_day(
+    engine: Engine,
+    run_date: date,
+    settings: Settings,
+    make_providers: Callable[[], Providers],
+    *,
+    workers: int | None = None,
+    limit: int | None = None,
+    video_ids: list[int] | None = None,
+    log_fn: Callable[[str], None] = print,
+) -> dict[str, int]:
+    """Làm mọi video chưa xong của ngày, song song `workers` video. Trả số video theo trạng thái."""
+    with Session(engine) as s:
+        q = select(Video.id).where(Video.status.in_(TODO))
+        q = q.where(Video.id.in_(video_ids)) if video_ids else q.where(Video.run_date == run_date)
+        ids = list(s.exec(q.order_by(Video.id)).all())
+    if limit:
+        ids = ids[:limit]
+    log_fn(f"Có {len(ids)} video cần làm.")
+    counts: dict[str, int] = {}
+    with ThreadPoolExecutor(max_workers=max(1, workers or settings.workers)) as pool:
+        futs = [pool.submit(process_video, engine, vid, settings, make_providers(), log_fn) for vid in ids]
+        for f in as_completed(futs):
+            st = str(f.result())
+            counts[st] = counts.get(st, 0) + 1
+    return counts

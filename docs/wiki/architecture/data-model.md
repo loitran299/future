@@ -2,13 +2,15 @@
 title: Mô hình dữ liệu
 summary: Bảng SQLite dự kiến (products, affiliate_links, videos, channels, posts, commissions, muse_usage) và cấu trúc thư mục output theo ngày.
 status: partial
-sources: [backend/core/models.py]
+sources: [backend/core/models.py, backend/core/db.py]
 updated: 2026-11-30
 ---
 
 # Mô hình dữ liệu
 
-Đã có trong `backend/core/models.py`: `products`, `channels`, `videos` (`VideoStatus`: planned → link_ready → scripted → media_ready → composed → queued → approved/rejected → posted, hoặc failed), `affiliate_links`, `muse_usage`. Chưa có: `posts` (tuần 3), `commissions` (tuần 4).
+Đã có trong `backend/core/models.py`: `products`, `channels`, `videos` (`VideoStatus`: planned → link_ready → scripted → media_ready → composed → queued → approved/rejected → posted, hoặc failed), `affiliate_links`, `muse_usage`. Chưa có: `posts` (tuần 3), `commissions` (tuần 4). `videos` còn có `attempts`, `error`, `workdir`; `channels` có `voice_style`.
+
+Migration: `init_db` tự thêm cột mới (có mặc định) vào bảng SQLite đã có; không đổi/xoá cột (D11).
 
 | Bảng | Nội dung chính |
 |---|---|
@@ -25,7 +27,7 @@ updated: 2026-11-30
 ```
 output/YYYY-MM-DD/
   links_YYYY-MM-DD.csv
-  <video_id>/video.mp4, caption.txt, link.txt, thumb.jpg
+  <kênh>/v<video_id>/video.mp4, thumb.jpg, caption.txt, comment.txt, link.txt, script.json, media.json, ...
 ```
 
 `output/`, `data/` và `*.db` không commit.

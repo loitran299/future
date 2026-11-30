@@ -23,6 +23,19 @@ class Settings(BaseSettings):
     max_price_vnd: int = 500_000
     reuse_after_days: int = 14
 
+    # Sản xuất video (tuần 2)
+    workers: int = 4  # số video làm song song (nên <= số tài khoản Muse đang chạy song song)
+    max_attempts: int = 3  # lỗi quá số lần này ở một bước thì video chuyển failed
+    ai_clips: int = 2  # số clip AI mỗi video (0 = chỉ dùng ảnh thật chạy zoom/pan)
+    clip_seconds: int = 5
+    qc_min_score: int = 6  # điểm (1–10) tối thiểu để giữ clip AI khi so với ảnh thật
+    voice_style: str = "giọng nữ trẻ, miền Nam, vui vẻ, nói nhanh như review TikTok"
+    video_width: int = 1080
+    video_height: int = 1920
+    font_name: str = "Arial"  # font cho phụ đề (Windows có sẵn Arial)
+    music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
+    music_volume: float = 0.12
+
     @property
     def db_url(self) -> str:
         return self.database_url or f"sqlite:///{self.data_dir / 'affiliate.db'}"

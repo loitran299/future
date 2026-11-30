@@ -17,9 +17,10 @@ updated: 2026-11-30
 | D7 | Mỗi video một subid `kenh_ngay_videoid` | Đối soát được hoa hồng theo video/kênh/ngành |
 | D8 | Nguồn sản phẩm qua adapter: CSV trước, Open API khi có; không cào Shopee | Chưa có tài khoản affiliate (30/11) |
 | D9 | Có giọng đọc; thử giọng Muse tiếng Việt trước, có TTS dự phòng | Loi chọn có giọng đọc |
+| D10 | Quota Muse không là ràng buộc sản lượng; không có điều kiện đo quota | Loi (30/11): hết quota thì thêm tài khoản vào muse-bridge |
+| D11 | Migration SQLite tối giản: `init_db` chỉ thêm cột mới có mặc định | Chưa cần Alembic; đổi cấu trúc lớn thì chuyển sang Alembic |
 
 ## Câu hỏi còn mở
-- Quota thật của 1 tài khoản Muse/tuần (đo tuần 1).
 - Giọng Muse tiếng Việt có đủ tốt không (tuần 2).
 - Ngách cho 10 kênh đầu.
 
