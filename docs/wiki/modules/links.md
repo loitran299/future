@@ -1,0 +1,29 @@
+---
+title: Module links và planner
+summary: plan_day chọn sản phẩm cho từng kênh (đúng ngách, không lặp trong ngày, không dùng lại trong 14 ngày), tạo subid; xuất file cần tạo short link, nhập lại short link, xuất links_<ngày>.csv.
+status: partial
+sources: [backend/pipeline/planner.py, backend/links/subid.py, backend/links/files.py]
+updated: 2026-11-30
+---
+
+# Module links và planner
+
+## `plan_day(session, run_date, settings)`
+- Mỗi kênh đang bật nhận tới `daily_quota` video; chạy lại trong ngày chỉ bù phần thiếu.
+- Kênh có `niche` chỉ nhận sản phẩm có `category` chứa niche (không phân biệt hoa thường).
+- Một sản phẩm chỉ cho một kênh mỗi ngày; không dùng lại trong `AFF_REUSE_AFTER_DAYS` (14) ngày.
+- Trả `DayPlan` (số video mới theo kênh, số còn thiếu vì hết sản phẩm phù hợp).
+
+## subid
+`make_subid("bep01", 2026-12-01, 42)` → `bep01_20261201_v42`; mã kênh 2–16 chữ thường/số. `parse_subid` làm ngược lại (dùng khi đối soát). **Cần kiểm tra** ký tự `_` có được trang Shopee Affiliate chấp nhận khi có tài khoản.
+
+## File (thư mục `output/<ngày>/`)
+| File | Khi nào | Cột |
+|---|---|---|
+| `links_to_convert_<ngày>.csv` | sau `plan-day`, chỉ link chưa có short link | subid, product_url, product_name, channel, short_link (trống) |
+| `links_<ngày>.csv` | sau `plan-day` và `import-links` | channel, platform, video_id, subid, product_name, price_vnd, product_url, short_link |
+
+`import_short_links` nhận cột subid (`subid`, `Sub_id`…) và cột link (`short_link`, `Link`, `Affiliate link`, `Link rút gọn`…); video chuyển `planned` → `link_ready`.
+
+## Liên quan
+- [shopee-affiliate](../business/shopee-affiliate.md) · [daily-run](../workflows/daily-run.md) · [reconcile](../workflows/reconcile.md)

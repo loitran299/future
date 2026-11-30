@@ -1,0 +1,97 @@
+"""Bảng dữ liệu (docs/wiki/architecture/data-model.md).
+
+Bảng `commissions` và `posts` sẽ thêm ở tuần 3–4 khi làm duyệt/đăng và đối soát.
+"""
+
+from datetime import date, datetime, timezone
+from enum import StrEnum
+
+from sqlmodel import Field, SQLModel, UniqueConstraint
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class VideoStatus(StrEnum):
+    """Vòng đời một video. Thứ tự khai báo là thứ tự đi qua."""
+
+    PLANNED = "planned"  # đã chọn sản phẩm + kênh + subid, chờ short link
+    LINK_READY = "link_ready"  # đã có short link
+    SCRIPTED = "scripted"
+    MEDIA_READY = "media_ready"
+    COMPOSED = "composed"
+    QUEUED = "queued"  # nằm trong hàng chờ đăng
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    POSTED = "posted"
+    FAILED = "failed"
+
+
+class Product(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    url: str = Field(unique=True, index=True)  # link sản phẩm gốc (đã bỏ tham số theo dõi)
+    shop_id: str = ""
+    item_id: str = ""
+    name: str
+    price_vnd: int = 0
+    commission_rate: float = 0.0  # 0.05 = 5%
+    sold: int = 0
+    rating: float = 0.0
+    category: str = ""
+    image_urls: str = ""  # nhiều ảnh, ngăn cách bằng dấu xuống dòng
+    source: str = "csv"
+    score: float = 0.0
+    last_used_on: date | None = None
+    imported_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+class Channel(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    code: str = Field(unique=True, index=True)  # ngắn, dùng trong subid, vd "bep01"
+    platform: str  # shopee_video | tiktok | facebook | youtube | threads | ...
+    name: str = ""
+    niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
+    daily_quota: int = 5  # số bài tối đa mỗi ngày
+    enabled: bool = True
+    created_at: datetime = Field(default_factory=_now)
+
+
+class Video(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("channel_id", "product_id", "run_date"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    product_id: int = Field(foreign_key="product.id", index=True)
+    channel_id: int = Field(foreign_key="channel.id", index=True)
+    run_date: date = Field(index=True)
+    status: VideoStatus = VideoStatus.PLANNED
+    template: str = ""  # mẫu kịch bản
+    error: str | None = None
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+class AffiliateLink(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    video_id: int = Field(foreign_key="video.id", unique=True)
+    product_id: int = Field(foreign_key="product.id", index=True)
+    subid: str = Field(unique=True, index=True)
+    short_link: str = ""  # trống cho tới khi nhập từ trang Shopee Affiliate / Open API
+    created_at: datetime = Field(default_factory=_now)
+
+
+class MuseUsage(SQLModel, table=True):
+    """Mỗi lần gọi muse-bridge một dòng, để theo dõi quota và lỗi."""
+
+    __tablename__ = "muse_usage"
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: str = Field(index=True)  # chat | image | video | speech | vision
+    ok: bool = True
+    status_code: int = 0
+    error_code: str = ""
+    seconds: float = 0.0
+    video_id: int | None = Field(default=None, foreign_key="video.id")
+    note: str = ""
+    created_at: datetime = Field(default_factory=_now, index=True)

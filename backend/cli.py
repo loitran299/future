@@ -1,0 +1,201 @@
+"""Điểm vào dòng lệnh: `aff <lệnh>`. Chạy `aff -h` để xem danh sách."""
+
+import argparse
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from backend.core.config import get_settings
+
+PROBE_PROMPTS = {
+    "chat": "Viết 1 câu hook 10 từ cho video review nồi chiên không dầu. Trả JSON {\"hook\": \"...\"}",
+    "image": "Ảnh sản phẩm nồi chiên không dầu đặt trên bàn bếp sáng sủa, phong cách quảng cáo, dọc 9:16",
+    "video": "Máy quay chậm lia quanh sản phẩm, ánh sáng mềm, sản phẩm giữ nguyên hình dạng và màu sắc",
+    "speech": "Xin chào cả nhà, hôm nay mình review chiếc nồi chiên không dầu đang giảm giá trên Shopee nhé.",
+}
+
+
+def _engine():
+    from backend.core.db import init_db, make_engine
+
+    engine = make_engine()
+    init_db(engine)
+    return engine
+
+
+def _day(text: str | None) -> date:
+    return date.fromisoformat(text) if text else date.today()
+
+
+def main(argv: list[str] | None = None) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows: in được tiếng Việt
+    p = argparse.ArgumentParser(prog="aff", description="Hệ thống affiliate Shopee tự động")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init-db", help="Tạo database và các bảng")
+
+    ip = sub.add_parser("import-products", help="Nhập sản phẩm từ CSV (xuất từ Shopee Affiliate hoặc tự gõ)")
+    ip.add_argument("file", type=Path)
+    tp = sub.add_parser("products", help="Liệt kê sản phẩm điểm cao nhất")
+    tp.add_argument("--top", type=int, default=20)
+
+    ca = sub.add_parser("channel-add", help="Thêm hoặc sửa kênh đăng")
+    ca.add_argument("code", help="mã ngắn 2–16 chữ thường/số, dùng trong subid, vd bep01")
+    ca.add_argument("platform", help="shopee_video | tiktok | facebook | youtube | threads | ...")
+    ca.add_argument("--name", default="")
+    ca.add_argument("--niche", default="", help="ngành hàng, so khớp với cột ngành của sản phẩm")
+    ca.add_argument("--quota", type=int, default=5, help="số bài tối đa mỗi ngày")
+    ca.add_argument("--disable", action="store_true")
+    sub.add_parser("channels", help="Liệt kê kênh")
+
+    pd = sub.add_parser("plan-day", help="Chọn sản phẩm cho từng kênh, tạo subid, xuất file link")
+    pd.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
+    il = sub.add_parser("import-links", help="Nhập short link đã tạo trên trang Shopee Affiliate (cột subid + short link)")
+    il.add_argument("file", type=Path)
+    il.add_argument("--date", help="ngày để xuất lại links_<ngày>.csv, mặc định hôm nay")
+
+    mp = sub.add_parser("muse-probe", help="Đo %% quota Muse mỗi lần gọi (cần muse-bridge đang chạy trên máy này)")
+    mp.add_argument("--kind", choices=list(PROBE_PROMPTS), default="video")
+    mp.add_argument("--count", type=int, default=3)
+    mp.add_argument("--image", type=Path, help="ảnh sản phẩm làm khung đầu (bắt buộc với --kind video)")
+    mu = sub.add_parser("muse-usage", help="Thống kê lượt gọi Muse theo loại")
+    mu.add_argument("--days", type=int, default=7)
+    sub.add_parser("serve", help="Chạy API/UI (FastAPI)")
+    args = p.parse_args(argv)
+
+    s = get_settings()
+    if args.cmd == "init-db":
+        _engine()
+        print(f"Đã tạo database: {s.db_url}")
+
+    elif args.cmd == "import-products":
+        from sqlmodel import Session
+
+        from backend.sourcing.csv_source import CsvProductSource
+        from backend.sourcing.scoring import upsert_products
+
+        rows = CsvProductSource(path=args.file).fetch()
+        with Session(_engine()) as ses:
+            added, updated = upsert_products(ses, rows, s)
+        print(f"Đọc {len(rows)} dòng: thêm {added}, cập nhật {updated} sản phẩm.")
+
+    elif args.cmd == "products":
+        from sqlmodel import Session, select
+
+        from backend.core.models import Product
+
+        with Session(_engine()) as ses:
+            for pr in ses.exec(select(Product).order_by(Product.score.desc()).limit(args.top)):
+                print(f"{pr.score:8.2f}  {pr.price_vnd:>9,}đ  {pr.commission_rate:5.1%}  bán {pr.sold:>7,}  {pr.category[:14]:14}  {pr.name[:50]}")
+
+    elif args.cmd == "channel-add":
+        from sqlmodel import Session, select
+
+        from backend.core.models import Channel
+        from backend.links.subid import valid_channel_code
+
+        if not valid_channel_code(args.code):
+            sys.exit("Mã kênh phải gồm 2–16 chữ thường hoặc số, không dấu, không khoảng trắng.")
+        with Session(_engine()) as ses:
+            ch = ses.exec(select(Channel).where(Channel.code == args.code)).first() or Channel(code=args.code, platform=args.platform)
+            ch.platform, ch.name, ch.niche, ch.daily_quota, ch.enabled = args.platform, args.name, args.niche, args.quota, not args.disable
+            ses.add(ch)
+            ses.commit()
+        print(f"Đã lưu kênh {args.code} ({args.platform}, {args.quota} bài/ngày, ngách: {args.niche or 'mọi ngành'}).")
+
+    elif args.cmd == "channels":
+        from sqlmodel import Session, select
+
+        from backend.core.models import Channel
+
+        with Session(_engine()) as ses:
+            for ch in ses.exec(select(Channel).order_by(Channel.code)):
+                print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  {ch.name}")
+
+    elif args.cmd == "plan-day":
+        from sqlmodel import Session
+
+        from backend.links.files import export_daily_links, export_to_convert
+        from backend.pipeline.planner import plan_day
+
+        day = _day(args.date)
+        out = s.output_dir / f"{day:%Y-%m-%d}"
+        with Session(_engine()) as ses:
+            plan = plan_day(ses, day, s)
+            conv = export_to_convert(ses, day, out)
+            daily = export_daily_links(ses, day, out)
+        print(f"Ngày {day}: tạo {plan.total} video mới.")
+        for code, n in plan.created.items():
+            print(f"  {code}: {n}" + (f"  (thiếu {plan.short[code]}: hết sản phẩm phù hợp)" if code in plan.short else ""))
+        if conv:
+            print(f"Tạo short link cho các subid trong: {conv}\nrồi chạy: aff import-links <file> --date {day}")
+        print(f"File link của ngày: {daily}")
+
+    elif args.cmd == "import-links":
+        from sqlmodel import Session
+
+        from backend.links.files import export_daily_links, import_short_links
+
+        day = _day(args.date)
+        with Session(_engine()) as ses:
+            n, missing = import_short_links(ses, args.file.read_text(encoding="utf-8-sig"))
+            daily = export_daily_links(ses, day, s.output_dir / f"{day:%Y-%m-%d}")
+        print(f"Cập nhật {n} short link. File link của ngày: {daily}")
+        if missing:
+            print(f"Không tìm thấy {len(missing)} subid: {', '.join(missing[:10])}")
+
+    elif args.cmd == "muse-probe":
+        from backend.providers.base import I2VRequest
+        from backend.providers.muse import MuseClient
+        from backend.providers.usage import db_recorder
+        from backend.quota.probe import run_probe
+
+        if args.kind == "video" and not args.image:
+            sys.exit("Đo video cần --image <ảnh sản phẩm>.")
+        client = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(_engine()))
+        tmp = s.data_dir / "probe"
+        prompt = PROBE_PROMPTS[args.kind]
+        calls = {
+            "chat": lambda i: client.complete([{"role": "user", "content": prompt}], json_mode=True),
+            "image": lambda i: client.generate_image(prompt, tmp / f"image_{i}.png"),
+            "video": lambda i: client.generate_video(I2VRequest(image=args.image, prompt=prompt), tmp / f"video_{i}.mp4"),
+            "speech": lambda i: client.synthesize(prompt, tmp / f"speech_{i}.mp3"),
+        }
+        res = run_probe(client, args.kind, args.count, calls[args.kind])
+        print(f"\nKết quả '{args.kind}': {res.ok_calls} lần thành công, {res.failed_calls} lỗi.")
+        if res.seconds:
+            print(f"Thời gian trung bình: {sum(res.seconds) / len(res.seconds):.0f} giây/lần")
+        if res.deltas:
+            print("Quota tăng thêm: " + ", ".join(f"{n} +{d}%" for n, d in res.deltas.items()))
+        if res.calls_per_account:
+            print(f"Ước tính: {res.percent_per_call:.2f}% mỗi lần → khoảng {res.calls_per_account} lần '{args.kind}' cho 1 tài khoản mỗi kỳ quota.")
+        else:
+            print("Chưa thấy quota thay đổi: tăng --count hoặc kiểm tra trang Usage của tài khoản.")
+
+    elif args.cmd == "muse-usage":
+        from sqlalchemy import func
+        from sqlmodel import Session, select
+
+        from backend.core.models import MuseUsage
+
+        since = datetime.now(timezone.utc) - timedelta(days=args.days)
+        with Session(_engine()) as ses:
+            q = (
+                select(MuseUsage.kind, MuseUsage.ok, func.count(), func.avg(MuseUsage.seconds))
+                .where(MuseUsage.created_at >= since)
+                .group_by(MuseUsage.kind, MuseUsage.ok)
+            )
+            rows = ses.exec(q).all()
+        if not rows:
+            print(f"Chưa có lượt gọi Muse nào trong {args.days} ngày.")
+        for kind, ok, n, avg in rows:
+            print(f"{kind:8} {'ok ' if ok else 'lỗi'} {n:>6} lần  tb {avg or 0:.0f} giây")
+
+    elif args.cmd == "serve":
+        import uvicorn
+
+        uvicorn.run("backend.app.main:app", host=s.host, port=s.port, reload=False)
+
+
+if __name__ == "__main__":
+    main()

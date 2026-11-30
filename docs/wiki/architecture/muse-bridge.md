@@ -28,5 +28,8 @@ Repo `loitran299/muse-bridge` (Node + Playwright) điều khiển Muse web và m
 ## Ước lượng mỗi video
 ~6 lượt gọi (1 kịch bản, 2–3 clip, 0–1 ảnh, 1 giọng, 1 chấm hình), ~3–4 phút thời gian Muse. 100 video ≈ 600 lượt/ngày. Video lai giảm còn ~3 lượt.
 
+## Kết quả đo quota
+Chưa đo. Chạy `aff muse-probe` ([muse-client](../modules/muse-client.md)) trên máy chạy bridge rồi ghi kết quả vào đây.
+
 ## Liên quan
 - [overview](overview.md) · [daily-run](../workflows/daily-run.md) · [risks](../risks.md)
