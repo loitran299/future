@@ -48,3 +48,18 @@ def test_score_and_upsert(ses, settings):
     assert upsert_products(ses, rows, settings) == (3, 0)
     assert upsert_products(ses, rows, settings) == (0, 3)
     assert len(ses.exec(select(Product)).all()) == 3
+
+
+def test_local_image_paths(tmp_path):
+    img = tmp_path / "anh.jpg"
+    img.write_bytes(b"jpg")
+    text = f"link,ten,anh\nhttps://shopee.vn/product/1/2,SP,{img}|{tmp_path / 'khong_co.jpg'}|https://cf.shopee.vn/a.jpg\n"
+    (r,) = CsvProductSource(text=text).fetch()
+    assert r.image_urls == [str(img), "https://cf.shopee.vn/a.jpg"]
+
+    from backend.media.generate import download_images
+
+    wd = tmp_path / "wd"
+    wd.mkdir()
+    assert download_images([str(img)], wd) == ["img_1.jpg"]
+    assert (wd / "img_1.jpg").read_bytes() == b"jpg"

@@ -54,11 +54,17 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
         link = s.exec(select(AffiliateLink).where(AffiliateLink.video_id == v.id)).first()
         wd = workdir_for(settings, v, ch)
         v.workdir = str(wd.relative_to(settings.output_dir)) if wd.is_relative_to(settings.output_dir) else str(wd)
+        s.add(v)
+        s.commit()  # ghi ngay để không còn thay đổi chờ flush khi vào bước dài
         tag = f"[{ch.code} v{v.id}]"
 
         def step(name: str, fn: Callable[[], VideoStatus]) -> bool:
             try:
-                v.status = fn()
+                # Không autoflush trong lúc gọi Muse (có thể mất vài phút): nếu flush giữa chừng,
+                # SQLite giữ khóa ghi suốt bước đó và các video song song bị "database is locked".
+                with s.no_autoflush:
+                    status = fn()
+                v.status = status
                 v.attempts, v.error = 0, None
                 ok = True
             except Exception as e:  # noqa: BLE001 - mọi lỗi của một bước đều ghi lại để thử lại sau

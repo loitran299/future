@@ -48,6 +48,12 @@ def download_images(urls: list[str], workdir: Path, limit: int = 5, transport: h
         for i, url in enumerate(urls[:limit], 1):
             name = f"img_{i}.jpg"
             path = workdir / name
+            if not path.exists() and not url.startswith(("http://", "https://")):
+                local = Path(url)  # ảnh tự lưu trên máy (đường dẫn trong cột ảnh của CSV)
+                if not local.is_file():
+                    log.warning("Không thấy file ảnh %s", url)
+                    continue
+                path.write_bytes(local.read_bytes())
             if not path.exists():
                 try:
                     r = http.get(url)
