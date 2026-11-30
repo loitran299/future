@@ -6,6 +6,7 @@ updated: 2026-11-30
 
 # Nhật ký
 
+- 2026-11-30 — Tuần 1: thêm code khung (config, DB, models), sourcing CSV + chấm điểm, planner + subid + file link, MuseClient + đo quota, CLI `aff`, API đọc; trang modules/*; overview, data-model, daily-run sang `partial`.
 - 2026-11-30 — Tạo wiki từ kế hoạch đã chốt với Loi (Claude Doc "Kế hoạch hệ thống affiliate Shopee tự động"). Thêm CLAUDE.md và test link wiki. Chưa có code.
 
 ## Liên quan

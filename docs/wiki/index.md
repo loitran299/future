@@ -8,7 +8,7 @@ updated: 2026-11-30
 
 Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
 
-Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Hiện **mọi phần đều `planned`**.
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Tuần 1 đã có code cho săn sản phẩm (CSV), subid/link, client muse-bridge và đo quota; các phần khác vẫn `planned`.
 
 ## Nghiệp vụ
 - [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
@@ -17,13 +17,20 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [content-rules](business/content-rules.md) — điều được và không được làm khi đăng, comment, tạo nội dung.
 
 ## Kiến trúc
-- [overview](architecture/overview.md) — sơ đồ khối, module, luồng dữ liệu. `planned`
+- [overview](architecture/overview.md) — sơ đồ khối, module, luồng dữ liệu. `partial`
 - [decisions](architecture/decisions.md) — quyết định D1–D9 và lý do.
-- [data-model](architecture/data-model.md) — các bảng SQLite và thư mục output. `planned`
+- [data-model](architecture/data-model.md) — các bảng SQLite và thư mục output. `partial`
 - [muse-bridge](architecture/muse-bridge.md) — cách gọi muse-bridge, quota, giới hạn.
 
+## Module code
+- [cli](modules/cli.md) — lệnh `aff` và API đọc dữ liệu; việc mỗi ngày khi chưa có Open API. `partial`
+- [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
+- [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
+- [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
+- [tests](modules/tests.md) — test hiện có. `done`
+
 ## Luồng việc
-- [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy. `planned`
+- [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (bước 1–2 có code). `partial`
 - [review-and-post](workflows/review-and-post.md) — việc của người mỗi sáng: duyệt, đăng, comment. `planned`
 - [reconcile](workflows/reconcile.md) — đối soát hoa hồng theo subid, vòng phản hồi. `planned`
 

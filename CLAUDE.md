@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. **Hiện mới có wiki, chưa có code.**
+Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. Đang ở **tuần 1**: có săn sản phẩm từ CSV, subid/link, client muse-bridge, đo quota; chưa làm video.
 
 ## Đọc ngữ cảnh (tiết kiệm token)
 
@@ -11,8 +11,14 @@ Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link
 ## Lệnh
 
 ```bash
-pytest tests/test_wiki_links.py   # kiểm tra link wiki và trang mồ côi
+pip install -e ".[dev]"   # cài (Windows: trong .venv)
+pytest                    # toàn bộ test (gồm kiểm tra link wiki)
+aff -h                    # các lệnh: import-products, channel-add, plan-day, import-links, muse-probe, serve...
 ```
+
+## Cấu trúc
+
+`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI · `backend/cli.py` · `tests/`.
 
 ## Repo liên quan
 
@@ -26,6 +32,7 @@ pytest tests/test_wiki_links.py   # kiểm tra link wiki và trang mồ côi
 - **Không đăng trùng một file video lên nhiều kênh**: mỗi kênh nhận biến thể riêng.
 - Gọi Muse qua adapter theo Protocol, không hard-code tên model; đếm lượt gọi để theo dõi quota.
 - Cookie, API key, AppID/Secret Shopee không nằm trong code hay `.env` commit lên git. Không commit `data/`, `output/`, `*.db`.
+- Cấu hình mới: thêm field vào `Settings` (tiền tố env `AFF_`) và `.env.example`.
 - Docstring, comment, thông báo viết tiếng Việt; tên định danh tiếng Anh.
 
 ## Giữ wiki đúng với code

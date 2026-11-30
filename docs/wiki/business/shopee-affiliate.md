@@ -24,6 +24,9 @@ updated: 2026-11-30
 | Shopee Affiliate Open API | Khi tài khoản được duyệt và cấp AppID/Secret | Tìm sản phẩm kèm % hoa hồng, tạo short link có subid |
 | Cào trang Shopee | **Không làm** | Chống bot mạnh, vi phạm điều khoản |
 
+## Tạo short link khi chưa có Open API
+`aff plan-day` xuất `links_to_convert_<ngày>.csv`; tạo link rút gọn có subid cho từng dòng trên trang Shopee Affiliate, điền cột `short_link`, rồi `aff import-links`. Xem [links](../modules/links.md).
+
 ## Liên quan
 - [reconcile](../workflows/reconcile.md) — dùng subid để đối soát
 - [content-rules](content-rules.md) — điều cấm của chương trình

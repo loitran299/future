@@ -1,8 +1,8 @@
 ---
 title: Tổng quan kiến trúc
 summary: future là xưởng chạy đêm (Python + FastAPI + SQLite + worker) 6 bước, gọi muse-bridge qua HTTP; người chỉ duyệt và đăng; đối soát subid quay vòng về chấm điểm sản phẩm.
-status: planned
-sources: []
+status: partial
+sources: [backend/cli.py, backend/core/models.py, backend/pipeline/planner.py, backend/providers/muse.py]
 updated: 2026-11-30
 ---
 

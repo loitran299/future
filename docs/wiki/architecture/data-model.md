@@ -1,12 +1,14 @@
 ---
 title: Mô hình dữ liệu
 summary: Bảng SQLite dự kiến (products, affiliate_links, videos, channels, posts, commissions, muse_usage) và cấu trúc thư mục output theo ngày.
-status: planned
-sources: []
+status: partial
+sources: [backend/core/models.py]
 updated: 2026-11-30
 ---
 
 # Mô hình dữ liệu
+
+Đã có trong `backend/core/models.py`: `products`, `channels`, `videos` (`VideoStatus`: planned → link_ready → scripted → media_ready → composed → queued → approved/rejected → posted, hoặc failed), `affiliate_links`, `muse_usage`. Chưa có: `posts` (tuần 3), `commissions` (tuần 4).
 
 | Bảng | Nội dung chính |
 |---|---|
