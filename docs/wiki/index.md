@@ -1,0 +1,34 @@
+---
+title: Wiki future — mục lục
+summary: Điểm vào của wiki. Mỗi trang 1 dòng; đọc trang này rồi chỉ mở trang cần.
+updated: 2026-11-30
+---
+
+# Wiki future
+
+Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
+
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Hiện **mọi phần đều `planned`**.
+
+## Nghiệp vụ
+- [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
+- [shopee-affiliate](business/shopee-affiliate.md) — hoa hồng, subid, Open API, việc cần đăng ký.
+- [channels](business/channels.md) — chiến lược nhiều kênh, ngách, số bài mỗi kênh.
+- [content-rules](business/content-rules.md) — điều được và không được làm khi đăng, comment, tạo nội dung.
+
+## Kiến trúc
+- [overview](architecture/overview.md) — sơ đồ khối, module, luồng dữ liệu. `planned`
+- [decisions](architecture/decisions.md) — quyết định D1–D9 và lý do.
+- [data-model](architecture/data-model.md) — các bảng SQLite và thư mục output. `planned`
+- [muse-bridge](architecture/muse-bridge.md) — cách gọi muse-bridge, quota, giới hạn.
+
+## Luồng việc
+- [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy. `planned`
+- [review-and-post](workflows/review-and-post.md) — việc của người mỗi sáng: duyệt, đăng, comment. `planned`
+- [reconcile](workflows/reconcile.md) — đối soát hoa hồng theo subid, vòng phản hồi. `planned`
+
+## Khác
+- [roadmap](roadmap.md) — lộ trình 4 tuần (1–28/12/2026) và điều kiện qua mỗi tuần.
+- [risks](risks.md) — rủi ro khóa tài khoản, quota, chất lượng và cách giảm.
+- [glossary](glossary.md) — subid, hook, CTA, I2V, quota…
+- [log](log.md) — nhật ký thay đổi của wiki.
