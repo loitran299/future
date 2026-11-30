@@ -1,0 +1,43 @@
+---
+title: Module sản xuất video
+summary: Kịch bản (Muse JSON, 6 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA, runner chạy song song có retry; lệnh aff make.
+status: partial
+sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py]
+updated: 2026-11-30
+---
+
+# Module sản xuất video
+
+`aff make [--date] [--limit N] [--video ID] [--workers N] [--retry-failed]` chạy cho mọi video chưa xong của ngày. Cần muse-bridge đang chạy và `ffmpeg`/`ffprobe` trong PATH (hoặc `FFMPEG_PATH`/`FFPROBE_PATH`).
+
+## Các bước và trạng thái (`pipeline/runner.py`)
+
+| Bước | Từ → tới | File trong `output/<ngày>/<kênh>/v<id>/` |
+|---|---|---|
+| kịch bản | planned/link_ready → scripted | `script.json` |
+| hình + giọng | scripted → media_ready | `img_*.jpg`, `voice.mp3`, `clip_*.mp4`, `qc_*.jpg`, `media.json` |
+| ghép video | media_ready → composed | `video.mp4`, `thumb.jpg`, `subs.ass`, `caption.txt` |
+| hàng chờ | composed → queued (chỉ khi đã có short link) | `link.txt`, `comment.txt` |
+
+- Lỗi một bước: `attempts += 1`, ghi `error`; đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. `--retry-failed` đưa về bước dở dựa vào file đã có.
+- Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song.
+- File đã có thì không làm lại, nên chạy lại không tốn thêm lượt Muse.
+- Video `composed` mà chưa có short link: `aff import-links` rồi `aff make` lại.
+
+## Kịch bản (`content/`)
+- 6 mẫu (`templates.py`): review, problem, reasons, tips, price, gift. Chọn mẫu ít dùng nhất trong 30 video gần nhất của kênh.
+- Prompt chỉ đưa dữ liệu thật (tên, giá, ngành, đã bán, rating), cấm bịa thông số/khuyến mãi ([content-rules](../business/content-rules.md)).
+- JSON: hook, lines (cắt nếu tổng > 70 từ), caption, hashtags (luôn có `#shopee`), comment, scene_prompts (tiếng Anh, giữ nguyên sản phẩm).
+
+## Hình + giọng (`media/generate.py`)
+- Tải tối đa 5 ảnh sản phẩm (cột ảnh của CSV). Không có ảnh → lỗi.
+- Giọng: cả hook + lines, kèm `voice_style` của kênh (hoặc `AFF_VOICE_STYLE`).
+- `AFF_AI_CLIPS` clip, mỗi clip lấy một ảnh thật làm `first_frame`. Muse chấm (ảnh thật vs khung giữa clip) từ 1–10; dưới `AFF_QC_MIN_SCORE` hoặc lỗi tạo clip thì bỏ clip, ghi lý do vào `media.json`.
+
+## Ghép (`compose/video.py`)
+- Dài = giọng + 0,8 giây. Xen kẽ clip AI và ảnh thật zoom/pan (2,5–4 giây/ảnh); khung không 9:16 đặt giữa nền mờ.
+- ASS: phụ đề theo câu (thời gian chia theo số ký tự), giá vàng ở trên, CTA đỏ 2,5 giây cuối ở dưới. Font `AFF_FONT_NAME` (Arial).
+- Nhạc nền: ngẫu nhiên một mp3 trong `AFF_MUSIC_DIR`, âm lượng `AFF_MUSIC_VOLUME`.
+
+## Liên quan
+- [daily-run](../workflows/daily-run.md) · [muse-client](muse-client.md) · [cli](cli.md) · [data-model](../architecture/data-model.md)

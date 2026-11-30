@@ -89,8 +89,9 @@ class MuseClient:
         return json.loads(self.complete(messages, json_mode=True))
 
     # ---- VLMProvider ----
-    def ask(self, image: Path | str, question: str, json_mode: bool = True) -> str:
-        content = [{"type": "text", "text": question}, {"type": "image_url", "image_url": {"url": _data_uri(image)}}]
+    def ask(self, images: Path | str | list[Path | str], question: str, json_mode: bool = True) -> str:
+        imgs = images if isinstance(images, list) else [images]
+        content = [{"type": "text", "text": question}] + [{"type": "image_url", "image_url": {"url": _data_uri(i)}} for i in imgs]
         body: dict = {"messages": [{"role": "user", "content": content}]}
         if json_mode:
             body["response_format"] = {"type": "json_object"}

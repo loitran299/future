@@ -27,6 +27,20 @@ def _day(text: str | None) -> date:
     return date.fromisoformat(text) if text else date.today()
 
 
+def _resume_status(output_dir: Path, video):
+    """Bước nên làm lại của video failed, dựa vào file đã có trong thư mục video."""
+    from backend.core.models import VideoStatus
+
+    wd = output_dir / video.workdir if video.workdir else None
+    if wd and (wd / "video.mp4").exists():
+        return VideoStatus.COMPOSED
+    if wd and (wd / "media.json").exists():
+        return VideoStatus.MEDIA_READY
+    if wd and (wd / "script.json").exists():
+        return VideoStatus.SCRIPTED
+    return VideoStatus.PLANNED
+
+
 def main(argv: list[str] | None = None) -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows: in được tiếng Việt
@@ -53,6 +67,15 @@ def main(argv: list[str] | None = None) -> None:
     il = sub.add_parser("import-links", help="Nhập short link đã tạo trên trang Shopee Affiliate (cột subid + short link)")
     il.add_argument("file", type=Path)
     il.add_argument("--date", help="ngày để xuất lại links_<ngày>.csv, mặc định hôm nay")
+
+    mk = sub.add_parser("make", help="Làm video cho ngày: kịch bản → hình + giọng → ghép → hàng chờ (cần muse-bridge + ffmpeg)")
+    mk.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
+    mk.add_argument("--limit", type=int, help="chỉ làm N video đầu (để thử)")
+    mk.add_argument("--video", type=int, action="append", help="chỉ làm video có id này (lặp lại được)")
+    mk.add_argument("--workers", type=int, help="số video làm song song, mặc định AFF_WORKERS")
+    mk.add_argument("--retry-failed", action="store_true", help="đưa video failed về bước đang dở để làm lại")
+    vl = sub.add_parser("videos", help="Liệt kê video của ngày và trạng thái")
+    vl.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
 
     mp = sub.add_parser("muse-probe", help="Đo %% quota Muse mỗi lần gọi (cần muse-bridge đang chạy trên máy này)")
     mp.add_argument("--kind", choices=list(PROBE_PROMPTS), default="video")
@@ -143,6 +166,59 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Cập nhật {n} short link. File link của ngày: {daily}")
         if missing:
             print(f"Không tìm thấy {len(missing)} subid: {', '.join(missing[:10])}")
+
+    elif args.cmd == "make":
+        import logging
+
+        from sqlmodel import Session, select
+
+        from backend.core.models import Video, VideoStatus
+        from backend.pipeline.runner import Providers, run_day
+        from backend.providers.muse import MuseClient
+        from backend.providers.usage import db_recorder
+
+        logging.basicConfig(level=logging.WARNING, format="%(message)s")
+        day = _day(args.date)
+        engine = _engine()
+        if args.retry_failed:
+            with Session(engine) as ses:
+                failed = ses.exec(select(Video).where(Video.run_date == day, Video.status == VideoStatus.FAILED)).all()
+                for v in failed:
+                    v.status = _resume_status(s.output_dir, v)
+                    v.attempts = 0
+                    ses.add(v)
+                ses.commit()
+            print(f"Đưa {len(failed)} video failed về làm lại.")
+
+        def providers():
+            c = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(engine))
+            return Providers(llm=c, video=c, tts=c, vlm=c if s.qc_min_score > 0 else None)
+
+        counts = run_day(engine, day, s, providers, workers=args.workers, limit=args.limit, video_ids=args.video)
+        print("Kết quả: " + (", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có video nào cần làm"))
+        if counts.get("composed"):
+            print("Video 'composed' đang chờ short link: chạy aff import-links rồi aff make lại để đưa vào hàng chờ.")
+
+    elif args.cmd == "videos":
+        from sqlmodel import Session, select
+
+        from backend.core.models import AffiliateLink, Channel, Product, Video
+
+        day = _day(args.date)
+        with Session(_engine()) as ses:
+            rows = ses.exec(
+                select(Video, Channel, Product, AffiliateLink)
+                .join(Channel, Channel.id == Video.channel_id)
+                .join(Product, Product.id == Video.product_id)
+                .join(AffiliateLink, AffiliateLink.video_id == Video.id)
+                .where(Video.run_date == day)
+                .order_by(Channel.code, Video.id)
+            ).all()
+            for v, ch, pr, ln in rows:
+                err = f"  ! {v.error[:60]}" if v.error else ""
+                print(f"v{v.id:<5} {ch.code:10} {v.status:12} {v.template:8} {'link' if ln.short_link else '----'}  {pr.name[:40]}{err}")
+        if not rows:
+            print(f"Chưa có video nào ngày {day}. Chạy aff plan-day trước.")
 
     elif args.cmd == "muse-probe":
         from backend.providers.base import I2VRequest

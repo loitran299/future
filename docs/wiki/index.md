@@ -8,7 +8,7 @@ updated: 2026-11-30
 
 Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
 
-Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Tuần 1 đã có code cho săn sản phẩm (CSV), subid/link, client muse-bridge và đo quota; các phần khác vẫn `planned`.
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ). Chưa có: UI duyệt/đăng, đối soát.
 
 ## Nghiệp vụ
 - [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
@@ -26,11 +26,12 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [cli](modules/cli.md) — lệnh `aff` và API đọc dữ liệu; việc mỗi ngày khi chưa có Open API. `partial`
 - [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
 - [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
+- [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
 - [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
 - [tests](modules/tests.md) — test hiện có. `done`
 
 ## Luồng việc
-- [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (bước 1–2 có code). `partial`
+- [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (đã có code cả 6 bước). `partial`
 - [review-and-post](workflows/review-and-post.md) — việc của người mỗi sáng: duyệt, đăng, comment. `planned`
 - [reconcile](workflows/reconcile.md) — đối soát hoa hồng theo subid, vòng phản hồi. `planned`
 
