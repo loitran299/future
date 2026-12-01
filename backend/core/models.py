@@ -57,6 +57,7 @@ class Channel(SQLModel, table=True):
     niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
     daily_quota: int = 5  # số bài tối đa mỗi ngày
     post_hours: str = ""  # giờ đăng của kênh, vd "11:30,19:00,21:00"; trống = giờ vàng mặc định của nền tảng
+    video_style: str = ""  # phong cách hình (backend/compose/styles.py); trống = tự chọn theo mã kênh
     voice_style: str = ""  # gợi ý giọng đọc cố định của kênh, vd "giọng nữ trẻ, vui, nói nhanh"
     enabled: bool = True
     created_at: datetime = Field(default_factory=_now)

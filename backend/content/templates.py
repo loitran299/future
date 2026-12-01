@@ -20,6 +20,10 @@ TEMPLATES: list[Template] = [
     Template("reasons", "3 lý do nên mua", "Hook kiểu 'đây là 3 lý do...', mỗi câu một lý do cụ thể, câu cuối chốt giá."),
     Template("tips", "Mẹo dùng", "Hook là một mẹo bất ngờ, hướng dẫn 2–3 cách dùng hay của sản phẩm, kết bằng nơi mua."),
     Template("price", "Săn deal", "Hook nhấn vào giá/độ đáng tiền so với ngoài tiệm, nêu số đã bán và đánh giá để tạo tin tưởng."),
+    Template("pov", "POV tình huống", "Hook dạng 'POV: bạn ...' kể một tình huống đời thường, sản phẩm xuất hiện giải quyết tình huống, giọng hài hước nhẹ."),
+    Template("faq", "Hỏi đáp", "Hook là câu hỏi người mua hay thắc mắc, trả lời 2–3 câu hỏi thường gặp chỉ bằng dữ liệu được cho, kết bằng giá."),
+    Template("before", "Trước và sau", "Hook nói cảnh 'trước khi có' (bất tiện), rồi 'sau khi có' thay đổi thế nào, không hứa hẹn quá mức."),
+    Template("first", "Ấn tượng đầu tiên", "Như người vừa nhận hàng: hook nói cảm nhận đầu tiên, 2–3 chi tiết thấy được từ ảnh, kết bằng giá đáng không."),
     Template("gift", "Gợi ý quà tặng", "Hook gợi ý món quà cho người thân/bạn bè, nêu vì sao hợp làm quà, kết bằng giá."),
 ]
 BY_KEY = {t.key: t for t in TEMPLATES}

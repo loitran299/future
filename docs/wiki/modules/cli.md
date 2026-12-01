@@ -42,7 +42,7 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `init-db` | Tạo DB SQLite (`data/affiliate.db`) |
 | `import-products FILE` | Nhập/cập nhật sản phẩm, chấm điểm ([sourcing](sourcing.md)) |
 | `products [--top N]` | Sản phẩm điểm cao nhất |
-| `channel-add CODE PLATFORM [--niche] [--quota] [--hours "11:30,19:00"] [--voice "..."] [--disable]` | Thêm/sửa kênh |
+| `channel-add CODE PLATFORM [--niche] [--quota] [--hours "11:30,19:00"] [--style classic/boxed/clean/pop/news] [--voice "..."] [--disable]` | Thêm/sửa kênh |
 | `channels` | Liệt kê kênh |
 | `plan-day [--date]` | Lên kế hoạch ngày + xuất file link ([links](links.md)) |
 | `import-links FILE [--date]` | Nhập short link, đưa video đã ghép vào hàng chờ |

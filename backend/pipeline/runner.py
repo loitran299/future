@@ -17,6 +17,7 @@ from pathlib import Path
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
+from backend.compose.styles import style_for
 from backend.compose.video import ComposeOptions, compose, pick_music
 from backend.content.platforms import format_caption, get_platform, parse_hours, spread_slots
 from backend.content.script import Script, write_script
@@ -123,7 +124,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
             opts = ComposeOptions(
                 width=settings.video_width, height=settings.video_height, clip_seconds=settings.clip_seconds,
                 font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
-                cta_text=get_platform(ch.platform).cta,
+                cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code),
             )
             if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts), VideoStatus.COMPOSED)[1]):
                 return v.status

@@ -9,6 +9,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from backend.compose.styles import STYLES, VideoStyle
 from backend.content.script import Script
 from backend.media.ffmpeg import duration, run, size
 from backend.media.generate import Media
@@ -25,6 +26,7 @@ class ComposeOptions:
     music: Path | None = None
     music_volume: float = 0.12
     cta_text: str = "Link ở bình luận ghim"  # theo nền tảng (backend/content/platforms.py)
+    style: VideoStyle = STYLES["classic"]  # phong cách hình của kênh (backend/compose/styles.py)
 
 
 def _fit(width: int, height: int) -> str:
@@ -47,8 +49,12 @@ def _image_segment(src: Path, out: Path, seconds: float, o: ComposeOptions, zoom
     # ảnh lớn nhất vừa khung (chừa chỗ cho giá và phụ đề), kích thước chẵn cho zoompan
     k = min((o.width - 80) / w, (o.height - 560) / h)
     fw, fh = int(w * k) // 2 * 2, int(h * k) // 2 * 2
-    z = f"min(1+0.0009*on,1.12)" if zoom_in else f"max(1.12-0.0009*on,1)"
-    fg = f"scale={fw * 2}:{fh * 2},zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={fw}x{fh}:fps={FPS}"
+    if o.style.motion == "pan":  # lia ngang, đổi chiều mỗi đoạn
+        x = f"(iw-iw/zoom)*on/{frames}" if zoom_in else f"(iw-iw/zoom)*(1-on/{frames})"
+        fg = f"scale={fw * 2}:{fh * 2},zoompan=z='1.12':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={fw}x{fh}:fps={FPS}"
+    else:
+        z = f"min(1+0.0009*on,1.12)" if zoom_in else f"max(1.12-0.0009*on,1)"
+        fg = f"scale={fw * 2}:{fh * 2},zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={fw}x{fh}:fps={FPS}"
     bg = f"scale={o.width}:{o.height}:force_original_aspect_ratio=increase,crop={o.width}:{o.height},boxblur=30:2,loop={frames}:1:0,fps={FPS}"
     run(["-loop", "1", "-i", str(src), "-t", f"{seconds:.2f}", "-filter_complex",
          f"[0:v]split[a][b];[a]{bg}[bg];[b]{fg}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2-120,format=yuv420p,setsar=1[v]",
@@ -91,18 +97,23 @@ def _esc(text: str) -> str:
 
 
 def build_ass(script: Script, voice_seconds: float, total: float, price_text: str, o: ComposeOptions) -> str:
-    """Phụ đề chia theo số ký tự mỗi câu; giá ở trên; CTA ở 2,5 giây cuối."""
-    parts = [script.hook, *script.lines]
+    """Phụ đề chia theo số ký tự mỗi câu; giá; CTA ở 2,5 giây cuối; kiểu chữ theo `o.style`."""
+    st = o.style
+    hook = script.hook.upper() if st.upper_hook else script.hook
+    parts = [hook, *script.lines]
     weights = [max(len(p), 1) for p in parts]
     unit = voice_seconds / sum(weights)
     events, t = [], 0.0
-    for p, w in zip(parts, weights):
-        events.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(t + w * unit)},Sub,,0,0,0,,{_esc(p)}")
+    for i, (p, w) in enumerate(zip(parts, weights)):
+        style = "Title" if i == 0 and st.hook_title else "Sub"
+        end = max(t + w * unit, 2.0) if style == "Title" else t + w * unit
+        events.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(end)},{style},,0,0,0,,{_esc(p)}")
         t += w * unit
     if price_text:
         events.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(total)},Price,,0,0,0,,{_esc(price_text)}")
     events.append(f"Dialogue: 1,{_ass_time(max(total - 2.5, 0))},{_ass_time(total)},Cta,,0,0,0,,{_esc(o.cta_text)}")
     W, H, f = o.width, o.height, o.font_name
+    sub_border, sub_outline = (3, 14) if st.sub_boxed else (1, 5)
     return f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -111,9 +122,10 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{f},68,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,70,70,{int(H * 0.2)},1
-Style: Price,{f},64,&H0000E1FF,&H0000E1FF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,3,14,0,8,60,60,{int(H * 0.06)},1
-Style: Cta,{f},62,&H00FFFFFF,&H00FFFFFF,&H002D2DEE,&H002D2DEE,1,0,0,0,100,100,0,0,3,16,0,2,60,60,{int(H * 0.07)},1
+Style: Sub,{f},{st.sub_size},{st.sub_color},{st.sub_color},{st.sub_back if st.sub_boxed else st.sub_outline_color},{st.sub_back},1,0,0,0,100,100,0,0,{sub_border},{sub_outline},2,{st.sub_align},70,70,{int(H * st.sub_margin)},1
+Style: Title,{f},{int(st.sub_size * 1.35)},{st.sub_color},{st.sub_color},{st.sub_back if st.sub_boxed else st.sub_outline_color},{st.sub_back},1,0,0,0,100,100,0,0,{sub_border},{sub_outline + 2},2,8,60,60,{int(H * 0.16)},1
+Style: Price,{f},64,{st.price_color},{st.price_color},&H00000000,{st.price_back},1,0,0,0,100,100,0,0,3,14,0,{st.price_align},60,60,{int(H * 0.06)},1
+Style: Cta,{f},62,{st.cta_color},{st.cta_color},{st.cta_back},{st.cta_back},1,0,0,0,100,100,0,0,3,16,0,2,60,60,{int(H * 0.07)},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

@@ -116,6 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     ca.add_argument("--niche", default="", help="ngành hàng, so khớp với cột ngành của sản phẩm")
     ca.add_argument("--quota", type=int, default=5, help="số bài tối đa mỗi ngày")
     ca.add_argument("--hours", default=None, help="giờ đăng, vd \"11:30,19:00,21:00\"; trống = giờ vàng của nền tảng")
+    ca.add_argument("--style", default=None, help="phong cách hình: classic | boxed | clean | pop | news; trống = tự chọn theo mã kênh")
     ca.add_argument("--voice", default=None, help="giọng đọc riêng của kênh, vd \"giọng nam trầm, miền Bắc\"")
     ca.add_argument("--disable", action="store_true")
     sub.add_parser("channels", help="Liệt kê kênh")
@@ -185,6 +186,7 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session, select
 
         from backend.core.models import Channel
+        from backend.compose.styles import STYLES
         from backend.content.platforms import PLATFORMS, parse_hours
         from backend.links.subid import valid_channel_code
 
@@ -199,6 +201,10 @@ def main(argv: list[str] | None = None) -> None:
                 ch.post_hours = ",".join(parse_hours(args.hours))
             if args.voice is not None:
                 ch.voice_style = args.voice
+            if args.style is not None:
+                if args.style and args.style not in STYLES:
+                    sys.exit(f"Phong cách không có. Chọn: {', '.join(STYLES)}")
+                ch.video_style = args.style
             ses.add(ch)
             ses.commit()
         print(f"Đã lưu kênh {args.code} ({args.platform}, {args.quota} bài/ngày, ngách: {args.niche or 'mọi ngành'}).")
@@ -207,12 +213,13 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session, select
 
         from backend.core.models import Channel
+        from backend.compose.styles import style_for
         from backend.pipeline.runner import channel_hours
 
         with Session(_engine()) as ses:
             for ch in ses.exec(select(Channel).order_by(Channel.code)):
                 hours = ",".join(channel_hours(ch))
-                print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  giờ {hours}  {ch.name}")
+                print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  giờ {hours}  hình {style_for(ch.video_style, ch.code).key}  {ch.name}")
 
     elif args.cmd == "plan-day":
         from sqlmodel import Session
