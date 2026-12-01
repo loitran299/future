@@ -19,7 +19,7 @@ updated: 2026-12-01
 | `test_review.py` | `queue_ready` cần short link, quy tắc duyệt/bỏ/đăng/ghim, chỉ phục vụ video.mp4/thumb.jpg, API UI + nhập link, `aff night` khi Muse lỗi |
 | `test_reconcile.py` | parse tiền/trạng thái, nhập báo cáo (subid gộp, đơn nhiều sản phẩm, huỷ, nhập lại), báo cáo theo nhóm, điểm phản hồi, planner ưu tiên sản phẩm ra đơn, Telegram giả, API + CLI |
 | `test_platforms.py` | cắt caption/hashtag, parse giờ, rải giờ đăng, prompt + CTA theo nền tảng, hàng chờ gán giờ |
-| `test_styles.py` | chọn phong cách theo kênh, phụ đề/tiêu đề hook theo phong cách, đủ 10 mẫu, ghép video ảnh lia |
+| `test_styles.py` | phụ đề từng từ (cắt cụm, karaoke), chọn phong cách theo kênh, phụ đề/tiêu đề hook theo phong cách, đủ 10 mẫu, ghép video ảnh lia |
 | `test_multi.py` | planner gộp sản phẩm cùng ngành (hoặc rơi về video thường), file link nhiều dòng chung subid, nhập theo product_url, hàng chờ cần đủ link, prompt/ảnh/giá |
 | `test_channel_kit.py` | bộ dựng kênh: prompt theo nền tảng, cắt bio, ảnh lỗi bỏ qua, kit.md |
 | `test_ops.py` | doctor (DB, đĩa, muse giả, --deep), QC video (đúng/sai khung/im lặng/không tiếng), chạy đêm báo Telegram khi máy chưa sẵn sàng |

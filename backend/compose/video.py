@@ -27,6 +27,7 @@ class ComposeOptions:
     music_volume: float = 0.12
     cta_text: str = "Link ở bình luận ghim"  # theo nền tảng (backend/content/platforms.py)
     style: VideoStyle = STYLES["classic"]  # phong cách hình của kênh (backend/compose/styles.py)
+    word_subs: bool = True  # phụ đề hiện từng cụm 1–3 từ, tô màu từ đang đọc (karaoke)
 
 
 def _fit(width: int, height: int) -> str:
@@ -96,6 +97,35 @@ def _esc(text: str) -> str:
     return text.replace("\\", "/").replace("{", "(").replace("}", ")").replace("\n", " ")
 
 
+def word_chunks(text: str, max_words: int = 3) -> list[list[str]]:
+    """Cắt câu thành cụm tối đa `max_words` từ; dấu câu kết thúc cụm sớm."""
+    chunks, cur = [], []
+    for w in text.split():
+        cur.append(w)
+        if len(cur) >= max_words or w[-1] in ",.!?;:…":
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _karaoke_events(text: str, start: float, seconds: float) -> list[str]:
+    """Sự kiện ASS cho một câu: mỗi cụm một dòng, từng từ tô màu theo thời gian (\\kf, centi giây)."""
+    chunks = word_chunks(text)
+    total_chars = sum(len(w) + 1 for c in chunks for w in c) or 1
+    events, t = [], start
+    for c in chunks:
+        parts, dur = [], 0.0
+        for w in c:
+            d = seconds * (len(w) + 1) / total_chars
+            parts.append(f"{{\\kf{max(int(round(d * 100)), 1)}}}{_esc(w)}")
+            dur += d
+        events.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(t + dur)},Sub,,0,0,0,,{' '.join(parts)}")
+        t += dur
+    return events
+
+
 def build_ass(script: Script, voice_seconds: float, total: float, price_text: str, o: ComposeOptions) -> str:
     """Phụ đề chia theo số ký tự mỗi câu; giá; CTA ở 2,5 giây cuối; kiểu chữ theo `o.style`."""
     st = o.style
@@ -106,14 +136,20 @@ def build_ass(script: Script, voice_seconds: float, total: float, price_text: st
     events, t = [], 0.0
     for i, (p, w) in enumerate(zip(parts, weights)):
         style = "Title" if i == 0 and st.hook_title else "Sub"
-        end = max(t + w * unit, 2.0) if style == "Title" else t + w * unit
-        events.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(end)},{style},,0,0,0,,{_esc(p)}")
+        if style == "Sub" and o.word_subs:
+            events += _karaoke_events(p, t, w * unit)
+        else:
+            end = max(t + w * unit, 2.0) if style == "Title" else t + w * unit
+            events.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(end)},{style},,0,0,0,,{_esc(p)}")
         t += w * unit
     if price_text:
         events.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(total)},Price,,0,0,0,,{_esc(price_text)}")
     events.append(f"Dialogue: 1,{_ass_time(max(total - 2.5, 0))},{_ass_time(total)},Cta,,0,0,0,,{_esc(o.cta_text)}")
     W, H, f = o.width, o.height, o.font_name
     sub_border, sub_outline = (3, 14) if st.sub_boxed else (1, 5)
+    # karaoke: phần đã đọc dùng PrimaryColour (màu nổi), phần chưa đọc dùng SecondaryColour (màu chữ thường)
+    sub_primary = st.highlight if o.word_subs else st.sub_color
+    sub_size = int(st.sub_size * 1.25) if o.word_subs else st.sub_size  # cụm ngắn nên chữ to hơn
     return f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -122,7 +158,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{f},{st.sub_size},{st.sub_color},{st.sub_color},{st.sub_back if st.sub_boxed else st.sub_outline_color},{st.sub_back},1,0,0,0,100,100,0,0,{sub_border},{sub_outline},2,{st.sub_align},70,70,{int(H * st.sub_margin)},1
+Style: Sub,{f},{sub_size},{sub_primary},{st.sub_color},{st.sub_back if st.sub_boxed else st.sub_outline_color},{st.sub_back},1,0,0,0,100,100,0,0,{sub_border},{sub_outline},2,{st.sub_align},70,70,{int(H * st.sub_margin)},1
 Style: Title,{f},{int(st.sub_size * 1.35)},{st.sub_color},{st.sub_color},{st.sub_back if st.sub_boxed else st.sub_outline_color},{st.sub_back},1,0,0,0,100,100,0,0,{sub_border},{sub_outline + 2},2,8,60,60,{int(H * 0.16)},1
 Style: Price,{f},64,{st.price_color},{st.price_color},&H00000000,{st.price_back},1,0,0,0,100,100,0,0,3,14,0,{st.price_align},60,60,{int(H * 0.06)},1
 Style: Cta,{f},62,{st.cta_color},{st.cta_color},{st.cta_back},{st.cta_back},1,0,0,0,100,100,0,0,3,16,0,2,60,60,{int(H * 0.07)},1

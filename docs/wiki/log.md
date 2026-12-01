@@ -6,6 +6,7 @@ updated: 2026-12-01
 
 # Nhật ký
 
+- 2026-12-01 — Phụ đề từng từ kiểu karaoke (`AFF_WORD_SUBS`, `word_chunks`, màu `highlight` theo phong cách).
 - 2026-12-01 — Thư viện hook + chấm hook (`content/hooks.py`, `AFF_HOOK_VARIANTS`, `videos.hook_pattern`, báo cáo `--by hook`).
 - 2026-12-01 — Vận hành: `aff doctor`, kiểm tra video sau khi ghép (`AFF_QC_VIDEO`), `aff night` kiểm tra máy trước và báo Telegram. Trang mới modules/ops.
 - 2026-12-01 — Bộ dựng kênh: `backend/channels/kit.py`, lệnh `aff channel-kit` (tên, bio, ảnh, checklist nuôi 14 ngày). Trang mới workflows/channel-setup.

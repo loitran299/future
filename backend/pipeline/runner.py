@@ -167,7 +167,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
             opts = ComposeOptions(
                 width=settings.video_width, height=settings.video_height, clip_seconds=settings.clip_seconds,
                 font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
-                cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code),
+                cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code), word_subs=settings.word_subs,
             )
             extras = video_extras(s, v.id)
             price_text = _multi_price(product, extras) if extras else None

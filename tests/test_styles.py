@@ -25,7 +25,7 @@ def test_style_for():
 def test_ass_follows_style():
     pop = build_ass(SCRIPT, 6, 7, "Chỉ 1đ", ComposeOptions(style=STYLES["pop"]))
     assert ",Title,,0,0,0,,NỒI CHIÊN NÀY ĐỈNH" in pop and "Style: Title" in pop
-    classic = build_ass(SCRIPT, 6, 7, "", ComposeOptions())
+    classic = build_ass(SCRIPT, 6, 7, "", ComposeOptions(word_subs=False))
     assert ",Sub,,0,0,0,,Nồi chiên này đỉnh" in classic and ",Title," not in classic
 
 
@@ -42,3 +42,13 @@ def test_compose_pan_style(tmp_path):
     out = compose(tmp_path, SCRIPT, Media(images=["img.jpg"], voice="voice.mp3"), 0,
                   ComposeOptions(width=360, height=640, style=STYLES["clean"]))
     assert out.exists() and duration(out) == pytest.approx(4.8, abs=0.3)
+
+
+def test_word_subs_karaoke():
+    from backend.compose.video import word_chunks
+
+    assert word_chunks("Một hai ba bốn, năm.") == [["Một", "hai", "ba"], ["bốn,"], ["năm."]]
+    ass = build_ass(SCRIPT, 6, 7, "", ComposeOptions())
+    subs = [line for line in ass.splitlines() if ",Sub," in line and line.startswith("Dialogue")]
+    assert len(subs) >= 4 and all("\\kf" in line for line in subs)
+    assert "Style: Sub,Arial,85,&H0000E1FF,&H00FFFFFF," in ass  # từ đang đọc màu vàng, chữ thường màu trắng

@@ -42,6 +42,7 @@ updated: 2026-12-01
 - Dài = giọng + 0,8 giây. Xen kẽ clip AI và ảnh thật zoom/pan (2,5–4 giây/ảnh); khung không 9:16 đặt giữa nền mờ.
 - ASS: phụ đề theo câu (thời gian chia theo số ký tự), giá vàng ở trên, CTA đỏ 2,5 giây cuối ở dưới, chữ theo nền tảng ([platforms](platforms.md)).
 - Sau khi ghép: kiểm tra video (`AFF_QC_VIDEO`, [ops](ops.md)); không đạt thì bước ghép lỗi, video không vào hàng chờ.
+- Phụ đề từng từ (`AFF_WORD_SUBS`, mặc định bật): mỗi câu cắt thành cụm 1–3 từ (dấu câu kết thúc cụm), chữ to hơn 25%, từ đang đọc tô màu `highlight` của phong cách (ASS `\kf`). Thời gian mỗi từ ước theo số ký tự trên độ dài giọng; chưa căn bằng nhận dạng giọng (whisper) nên có thể lệch nhẹ.
 - Phong cách hình (`compose/styles.py`, `channels.video_style`, trống = chọn cố định theo mã kênh): `classic` (chữ trắng viền đen), `boxed` (hộp vàng giữa màn hình + tiêu đề hook), `clean` (chữ nhỏ, giá góc trái, ảnh lia ngang), `pop` (chữ hồng, hook in hoa), `news` (nền đỏ ở dưới, ảnh lia). Mỗi phong cách đổi cỡ/màu/vị trí phụ đề, giá, CTA, kiểu chuyển động ảnh (zoom/lia) và có hay không tiêu đề hook 2 giây đầu. Font `AFF_FONT_NAME` (Arial).
 - Nhạc nền: ngẫu nhiên một mp3 trong `AFF_MUSIC_DIR`, âm lượng `AFF_MUSIC_VOLUME`.
 
