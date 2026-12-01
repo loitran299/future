@@ -113,6 +113,13 @@ def parse_float(text: str) -> float:
     return 0.0 if math.isnan(v) else v
 
 
+def _is_image_ref(ref: str) -> bool:
+    """Link ảnh http(s), hoặc đường dẫn ảnh trên máy (tuyệt đối, không có dấu cách) đang tồn tại."""
+    if ref.startswith(("http://", "https://")):
+        return True
+    return bool(ref) and Path(ref).is_absolute() and Path(ref).is_file()
+
+
 class CsvProductSource:
     def __init__(self, path: Path | None = None, text: str | None = None):
         if (path is None) == (text is None):
@@ -137,7 +144,7 @@ class CsvProductSource:
             if not v.get("url") or not v.get("name"):
                 continue
             shop, item = parse_ids(v["url"])
-            images = [u.strip() for u in re.split(r"[\s|;]+", v.get("image_urls", "")) if u.strip().startswith("http")]
+            images = [u for u in (x.strip() for x in re.split(r"[\s|;]+", v.get("image_urls", ""))) if _is_image_ref(u)]
             rows.append(
                 ProductRow(
                     url=canonical_url(v["url"]),

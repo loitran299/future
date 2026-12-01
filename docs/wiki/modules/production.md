@@ -3,7 +3,7 @@ title: Module sản xuất video
 summary: Kịch bản (Muse JSON, 6 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA, runner chạy song song có retry; lệnh aff make.
 status: partial
 sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py]
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Module sản xuất video
@@ -20,7 +20,7 @@ updated: 2026-11-30
 | hàng chờ | composed → queued (chỉ khi đã có short link) | `link.txt`, `comment.txt` |
 
 - Lỗi một bước: `attempts += 1`, ghi `error`; đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. `--retry-failed` đưa về bước dở dựa vào file đã có.
-- Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song.
+- Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song. Mỗi bước chạy trong `no_autoflush` và chỉ commit sau khi xong, để không giữ khóa ghi SQLite suốt lúc chờ Muse (lỗi "database is locked" lần chạy thật đầu tiên 01/12).
 - File đã có thì không làm lại, nên chạy lại không tốn thêm lượt Muse.
 - Video `composed` mà chưa có short link: `aff import-links` rồi `aff make` lại.
 
@@ -30,7 +30,7 @@ updated: 2026-11-30
 - JSON: hook, lines (cắt nếu tổng > 70 từ), caption, hashtags (luôn có `#shopee`), comment, scene_prompts (tiếng Anh, giữ nguyên sản phẩm).
 
 ## Hình + giọng (`media/generate.py`)
-- Tải tối đa 5 ảnh sản phẩm (cột ảnh của CSV). Không có ảnh → lỗi.
+- Tải tối đa 5 ảnh sản phẩm (cột ảnh của CSV: link http hoặc đường dẫn file trên máy). Không có ảnh → lỗi.
 - Giọng: cả hook + lines, kèm `voice_style` của kênh (hoặc `AFF_VOICE_STYLE`).
 - `AFF_AI_CLIPS` clip, mỗi clip lấy một ảnh thật làm `first_frame`. Muse chấm (ảnh thật vs khung giữa clip) từ 1–10; dưới `AFF_QC_MIN_SCORE` hoặc lỗi tạo clip thì bỏ clip, ghi lý do vào `media.json`.
 

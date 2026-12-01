@@ -174,3 +174,34 @@ def test_migration_adds_columns(tmp_path):
     with Session(engine) as s:
         ch = s.exec(select(Channel)).one()
         assert ch.voice_style == "" and ch.daily_quota == 5 and ch.enabled is True
+
+
+def test_step_does_not_hold_write_lock(tmp_path, settings):
+    """Trong lúc gọi LLM, kết nối khác vẫn ghi được DB (lỗi thật: video song song bị 'database is locked')."""
+    import sqlite3
+
+    db = tmp_path / "db.sqlite"
+    engine = create_engine(f"sqlite:///{db}", connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        s.add(Product(url="u", name="Nồi chiên", price_vnd=100000, score=1))
+        s.add(Channel(code="c1", platform="tiktok", daily_quota=1))
+        s.commit()
+        plan_day(s, D, settings)
+
+    class WritingLLM:
+        def complete(self, messages, json_mode=False):
+            con = sqlite3.connect(db, timeout=0.2)
+            con.execute("INSERT INTO muse_usage (kind, ok, status_code, error_code, seconds, note, created_at) "
+                        "VALUES ('chat', 1, 200, '', 0, '', '2026-12-01')")
+            con.commit()
+            con.close()
+            return json.dumps(SCRIPT_JSON, ensure_ascii=False)
+
+    counts = run_day(engine, D, settings.model_copy(update={"ai_clips": 0}),
+                     lambda: Providers(WritingLLM(), FakeVideo(), FakeTTS(), None), video_ids=None, log_fn=lambda m: None)
+    with Session(engine) as s:
+        v = s.exec(select(Video)).one()
+        assert v.error is None or "kịch bản" not in v.error, v.error
+        assert v.template and v.workdir
+    assert counts
