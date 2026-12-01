@@ -136,7 +136,7 @@ def price_label(price_vnd: int) -> str:
     return (f"Chỉ {price_vnd:,}đ".replace(",", ".")) if price_vnd else ""
 
 
-def compose(workdir: Path, script: Script, media: Media, price_vnd: int, o: ComposeOptions) -> Path:
+def compose(workdir: Path, script: Script, media: Media, price_vnd: int, o: ComposeOptions, price_text: str | None = None) -> Path:
     voice = workdir / media.voice
     workdir = workdir.resolve()
     voice_s = duration(voice)
@@ -155,7 +155,7 @@ def compose(workdir: Path, script: Script, media: Media, price_vnd: int, o: Comp
         (tmp / "list.txt").write_text("\n".join(listing) + "\n", encoding="utf-8")
         run(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "visual.mp4"], cwd=tmp)
 
-        (workdir / "subs.ass").write_text(build_ass(script, voice_s, total, price_label(price_vnd), o), encoding="utf-8")
+        (workdir / "subs.ass").write_text(build_ass(script, voice_s, total, price_label(price_vnd) if price_text is None else price_text, o), encoding="utf-8")
         # chạy trong workdir để đường dẫn subs.ass không có ký tự ổ đĩa (Windows)
         args = ["-i", "_parts/visual.mp4", "-i", media.voice]
         audio = "[1:a]apad[a]"

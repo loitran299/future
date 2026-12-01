@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from backend.content.platforms import get_platform
 from backend.core.config import Settings
-from backend.core.models import AffiliateLink, Channel, Post, Product, Video, VideoStatus
+from backend.core.models import AffiliateLink, Channel, Post, Product, Video, VideoItem, VideoStatus
 
 REJECT_REASONS = ["sai sản phẩm", "hình lỗi", "giọng lỗi", "phụ đề sai", "nhàm", "khác"]
 FILES = {"video.mp4", "thumb.jpg"}
@@ -48,6 +48,12 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
     if channel_code:
         q = q.where(Channel.code == channel_code)
     posts = {p.video_id: p for p in session.exec(select(Post).join(Video, Video.id == Post.video_id).where(Video.run_date == run_date))}
+    extra_names: dict[int, list[str]] = {}
+    for it, p in session.exec(
+        select(VideoItem, Product).join(Product, Product.id == VideoItem.product_id).join(Video, Video.id == VideoItem.video_id)
+        .where(Video.run_date == run_date).order_by(VideoItem.position)
+    ):
+        extra_names.setdefault(it.video_id, []).append(p.name)
     items = []
     for v, link, pr, ch in session.exec(q.order_by(Channel.code, Video.id)).all():
         wd = video_dir(settings, v)
@@ -62,7 +68,9 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
             "link_hint": pf.link_hint,
             "ai_label": pf.ai_label,
             "post_slot": v.post_slot,
-            "product": pr.name,
+            "product": " · ".join([pr.name, *extra_names.get(v.id, [])]),
+            "kind": v.kind,
+            "n_products": 1 + len(extra_names.get(v.id, [])),
             "price_vnd": pr.price_vnd,
             "product_url": pr.url,
             "subid": link.subid,

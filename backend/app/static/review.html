@@ -145,7 +145,7 @@ function card(v) {
   }
   return `<div class="card">${media}<div class="body">
     <div><span class="pill ${esc(v.status)}">${esc(STATUS_VI[v.status] || v.status)}</span> ${v.post_slot ? `<span class="slot">${esc(v.post_slot)}</span>` : ""} <span class="meta">${esc(v.channel)} · ${esc(v.platform_name)} · v${id}</span></div>
-    <div class="name">${esc(v.product)}</div>
+    <div class="name">${v.n_products > 1 ? `<span class="pill">${v.n_products} món</span> ` : ""}${esc(v.product)}</div>
     <div class="meta">${money(v.price_vnd)} · ${esc(v.template)} · ${v.short_link ? "có link" : "chưa có short link"}</div>
     ${["queued", "approved"].includes(v.status) ? `<div class="hint">🔗 ${esc(v.link_hint)}<br>🤖 ${esc(v.ai_label)}</div>` : ""}
     ${v.reject_reason ? `<div class="err">Bỏ: ${esc(v.reject_reason)}</div>` : ""}
