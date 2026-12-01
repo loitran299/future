@@ -74,9 +74,12 @@ class Video(SQLModel, table=True):
     status: VideoStatus = VideoStatus.PLANNED
     kind: str = "single"  # single | multi (top N / so sánh: thêm sản phẩm ở bảng video_item)
     template: str = ""  # mẫu kịch bản
+    hook_pattern: str = ""  # kiểu hook đã chọn (backend/content/hooks.py)
     attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
     reject_reason: str = ""
+    frame_hash: str = ""  # mã 3 khung hình để phát hiện video gần giống (backend/ops/dedup.py)
+    dup_of: int | None = None  # id video gần giống nhất (chỉ cảnh báo trên trang duyệt)
     post_slot: str = ""  # giờ nên đăng (HH:MM), gán khi vào hàng chờ  # lý do người duyệt bỏ video (sai sản phẩm, giọng lỗi, nhàm...)
     workdir: str = ""  # thư mục chứa file của video (tương đối với AFF_OUTPUT_DIR)
     created_at: datetime = Field(default_factory=_now)

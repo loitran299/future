@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     max_attempts: int = 3  # lỗi quá số lần này ở một bước thì video chuyển failed
     ai_clips: int = 2  # số clip AI mỗi video (0 = chỉ dùng ảnh thật chạy zoom/pan)
     clip_seconds: int = 5
+    word_subs: bool = True  # phụ đề hiện từng cụm 1–3 từ, tô màu từ đang đọc
+    hook_variants: int = 3  # số hook Muse viết rồi chấm chọn 1 (1 = không chấm)
     qc_min_score: int = 6  # điểm (1–10) tối thiểu để giữ clip AI khi so với ảnh thật
     voice_style: str = "giọng nữ trẻ, miền Nam, vui vẻ, nói nhanh như review TikTok"
     video_width: int = 1080
@@ -35,6 +37,8 @@ class Settings(BaseSettings):
     font_name: str = "Arial"  # font cho phụ đề (Windows có sẵn Arial)
     music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
     music_volume: float = 0.12
+    dedup_check: bool = True  # cảnh báo video gần giống video khác trong 30 ngày (trên trang duyệt)
+    qc_video: bool = True  # kiểm tra video sau khi ghép (thời lượng, 9:16, có tiếng, im lặng dài)
 
     # Video nhiều sản phẩm (top N / so sánh)
     multi_every: int = 4  # cứ video thứ N của kênh (đếm mọi ngày) là video nhiều sản phẩm; 0 = tắt

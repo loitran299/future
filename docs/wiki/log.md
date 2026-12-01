@@ -6,6 +6,11 @@ updated: 2026-12-01
 
 # Nhật ký
 
+- 2026-12-01 — Kiểm tra video trùng giữa các kênh (`ops/dedup.py`, `AFF_DEDUP_CHECK`, `videos.frame_hash`/`dup_of`, cảnh báo trên trang duyệt).
+- 2026-12-01 — Phụ đề từng từ kiểu karaoke (`AFF_WORD_SUBS`, `word_chunks`, màu `highlight` theo phong cách).
+- 2026-12-01 — Thư viện hook + chấm hook (`content/hooks.py`, `AFF_HOOK_VARIANTS`, `videos.hook_pattern`, báo cáo `--by hook`).
+- 2026-12-01 — Vận hành: `aff doctor`, kiểm tra video sau khi ghép (`AFF_QC_VIDEO`), `aff night` kiểm tra máy trước và báo Telegram. Trang mới modules/ops.
+- 2026-12-01 — Bộ dựng kênh: `backend/channels/kit.py`, lệnh `aff channel-kit` (tên, bio, ảnh, checklist nuôi 14 ngày). Trang mới workflows/channel-setup.
 - 2026-12-01 — Loi chốt: nền tảng chính TikTok + Facebook, 1–2 bài/kênh/ngày. Mặc định `daily_quota` = 2, giờ vàng TikTok/Facebook rút còn 3 mốc, video nhiều sản phẩm tính theo tổng số video của kênh.
 - 2026-12-01 — Video nhiều sản phẩm (top N, so sánh): bảng `video_item`, `videos.kind`, `AFF_MULTI_EVERY`/`AFF_MULTI_COUNT`, mẫu `topn`/`compare`, file link nhiều dòng chung subid.
 - 2026-12-01 — Nghiên cứu cải tiến: thêm research/improvements, open-source-repos, platform-rules; link từ risks, channels, content-rules. Chưa đổi code.

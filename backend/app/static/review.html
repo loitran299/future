@@ -148,6 +148,7 @@ function card(v) {
     <div class="name">${v.n_products > 1 ? `<span class="pill">${v.n_products} món</span> ` : ""}${esc(v.product)}</div>
     <div class="meta">${money(v.price_vnd)} · ${esc(v.template)} · ${v.short_link ? "có link" : "chưa có short link"}</div>
     ${["queued", "approved"].includes(v.status) ? `<div class="hint">🔗 ${esc(v.link_hint)}<br>🤖 ${esc(v.ai_label)}</div>` : ""}
+    ${v.dup_of ? `<div class="err">⚠ Gần giống video v${v.dup_of}: đổi kênh khác hoặc bỏ để tránh bị coi là đăng trùng</div>` : ""}
     ${v.reject_reason ? `<div class="err">Bỏ: ${esc(v.reject_reason)}</div>` : ""}
     ${v.error ? `<div class="err">${esc(v.error)}</div>` : ""}
     ${actions}

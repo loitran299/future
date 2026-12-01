@@ -10,7 +10,7 @@ from backend.core.models import Channel, Commission, CommissionStatus, Product, 
 from backend.reconcile.importer import VN_TZ
 from backend.sourcing.scoring import product_score
 
-GROUPS = ("channel", "template", "category", "product", "video")
+GROUPS = ("channel", "template", "hook", "category", "product", "video")
 
 
 def _since_dt(since: date | None) -> datetime | None:
@@ -46,6 +46,7 @@ def _key(by: str, v: Video, p: Product, ch: Channel) -> str:
     return {
         "channel": ch.code,
         "template": v.template or "(chưa có)",
+        "hook": v.hook_pattern or "(không rõ)",
         "category": p.category or "(không rõ)",
         "product": p.name,
         "video": f"v{v.id} {ch.code} {v.run_date:%d/%m} {p.name[:40]}",

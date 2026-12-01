@@ -15,7 +15,7 @@ updated: 2026-12-01
 5. **Ghép video.** FFmpeg 9:16, 15–30 giây: clip + giọng + phụ đề + giá + CTA.
 6. **Hàng chờ.** Gán video vào kênh đúng ngách, mỗi kênh một biến thể; đếm đủ số bài/kênh.
 
-Hiện có code: bước 1 (`aff import-products`, CSV), bước 2 (`aff plan-day`, `aff import-links`, xem [links](../modules/links.md)), bước 3–6 (`aff make`, xem [production](../modules/production.md)). Cả đêm một lệnh: `aff night` (Task Scheduler qua `scripts/night.ps1`, xem [cli](../modules/cli.md)).
+Hiện có code: bước 1 (`aff import-products`, CSV), bước 2 (`aff plan-day`, `aff import-links`, xem [links](../modules/links.md)), bước 3–6 (`aff make`, xem [production](../modules/production.md)). Trước khi chạy nên `aff doctor --deep`. Cả đêm một lệnh: `aff night` (tự kiểm tra máy, báo Telegram, xem [ops](../modules/ops.md)) (Task Scheduler qua `scripts/night.ps1`, xem [cli](../modules/cli.md)).
 
 Lỗi một bước: thử lại, rồi đánh dấu `needs_review`, không làm hỏng cả lô. Tắt máy giữa chừng thì chạy tiếp từ bước dở.
 

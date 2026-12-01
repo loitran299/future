@@ -29,10 +29,12 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [platforms](modules/platforms.md) — caption/hashtag/CTA/giờ vàng/nhãn AI theo nền tảng, rải giờ đăng. `done`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
 - [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
+- [ops](modules/ops.md) — `aff doctor`, kiểm tra video sau khi ghép, báo Telegram khi chạy đêm. `done`
 - [tests](modules/tests.md) — test hiện có. `done`
 
 ## Luồng việc
 - [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (đã có code cả 6 bước). `partial`
+- [channel-setup](workflows/channel-setup.md) — dựng kênh mới: tên, bio, ảnh, checklist nuôi 14 ngày (`aff channel-kit`). `done`
 - [review-and-post](workflows/review-and-post.md) — UI duyệt/đăng mỗi sáng: duyệt, bỏ có lý do, tải video, dán URL bài, ghim comment. `done`
 - [reconcile](workflows/reconcile.md) — nhập báo cáo đơn hàng, khớp subid, báo cáo theo kênh/mẫu/ngành, điểm phản hồi, Telegram. `done`
 

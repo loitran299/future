@@ -25,6 +25,9 @@ from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
 from backend.media.generate import Media, make_media
+from backend.media.ffmpeg import FFmpegError
+from backend.ops.dedup import find_similar, frame_hash
+from backend.ops.qc import check_video
 from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
 
 log = logging.getLogger(__name__)
@@ -142,7 +145,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
 
         if v.status in (VideoStatus.PLANNED, VideoStatus.LINK_READY):
             n = settings.ai_clips
-            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1)), VideoStatus.SCRIPTED)[1]):
+            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1), settings.hook_variants), VideoStatus.SCRIPTED)[1]):
                 return v.status
             log_fn(f"{tag} xong kịch bản ({v.template})")
 
@@ -166,11 +169,26 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
             opts = ComposeOptions(
                 width=settings.video_width, height=settings.video_height, clip_seconds=settings.clip_seconds,
                 font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
-                cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code),
+                cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code), word_subs=settings.word_subs,
             )
             extras = video_extras(s, v.id)
             price_text = _multi_price(product, extras) if extras else None
-            if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts, price_text), VideoStatus.COMPOSED)[1]):
+            def compose_step():
+                out = compose(wd, script, media, product.price_vnd, opts, price_text)
+                if settings.qc_video:
+                    res = check_video(out, settings.video_width, settings.video_height)
+                    if not res.ok:
+                        raise RuntimeError("video không đạt: " + "; ".join(res.problems))
+                if settings.dedup_check:
+                    try:
+                        v.frame_hash = frame_hash(out)
+                        twin = find_similar(s, v, v.frame_hash)
+                        v.dup_of = twin.id if twin else None
+                    except FFmpegError as e:  # không chặn video vì lỗi lấy mã
+                        log.warning("v%s: không tính được mã khung hình: %s", v.id, e)
+                return VideoStatus.COMPOSED
+
+            if not step("ghép video", compose_step):
                 return v.status
             log_fn(f"{tag} xong video: {wd / 'video.mp4'}")
 

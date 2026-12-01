@@ -2,7 +2,7 @@
 title: Test
 summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, sản xuất video, duyệt/đăng, chạy đêm, đối soát, CLI đầu-cuối, API, link wiki.
 status: done
-sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_wiki_links.py]
+sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_channel_kit.py, tests/test_ops.py, tests/test_hooks.py, tests/test_dedup.py, tests/test_wiki_links.py]
 updated: 2026-12-01
 ---
 
@@ -19,8 +19,12 @@ updated: 2026-12-01
 | `test_review.py` | `queue_ready` cần short link, quy tắc duyệt/bỏ/đăng/ghim, chỉ phục vụ video.mp4/thumb.jpg, API UI + nhập link, `aff night` khi Muse lỗi |
 | `test_reconcile.py` | parse tiền/trạng thái, nhập báo cáo (subid gộp, đơn nhiều sản phẩm, huỷ, nhập lại), báo cáo theo nhóm, điểm phản hồi, planner ưu tiên sản phẩm ra đơn, Telegram giả, API + CLI |
 | `test_platforms.py` | cắt caption/hashtag, parse giờ, rải giờ đăng, prompt + CTA theo nền tảng, hàng chờ gán giờ |
-| `test_styles.py` | chọn phong cách theo kênh, phụ đề/tiêu đề hook theo phong cách, đủ 10 mẫu, ghép video ảnh lia |
+| `test_styles.py` | phụ đề từng từ (cắt cụm, karaoke), chọn phong cách theo kênh, phụ đề/tiêu đề hook theo phong cách, đủ 10 mẫu, ghép video ảnh lia |
 | `test_multi.py` | planner gộp sản phẩm cùng ngành (hoặc rơi về video thường), file link nhiều dòng chung subid, nhập theo product_url, hàng chờ cần đủ link, prompt/ảnh/giá |
+| `test_channel_kit.py` | bộ dựng kênh: prompt theo nền tảng, cắt bio, ảnh lỗi bỏ qua, kit.md |
+| `test_ops.py` | doctor (DB, đĩa, muse giả, --deep), QC video (đúng/sai khung/im lặng/không tiếng), chạy đêm báo Telegram khi máy chưa sẵn sàng |
+| `test_hooks.py` | xoay kiểu hook, prompt nhiều hook, chấm chọn hook (kể cả chấm lỗi), lưu kiểu hook |
+| `test_dedup.py` | khoảng cách dHash, hai video cùng hình khác độ phân giải bị nhận là gần giống, bỏ qua video đã bị bỏ |
 | `test_cli.py` | luồng CLI import → channel → plan → import-links; API `/health` |
 | `test_wiki_links.py` | link wiki không gãy, trang nào cũng có trong index và có summary |
 

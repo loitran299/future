@@ -96,7 +96,7 @@ def test_plan_segments_and_ass():
     assert abs(sum(d for _, _, d in segs) - 14.0) < 1e-6
     only_imgs = plan_segments([], ["a.jpg", "b.jpg"], 7.0, 5)
     assert {k for k, _, _ in only_imgs} == {"image"} and all(d >= 1.5 for _, _, d in only_imgs)
-    ass = build_ass(Script(**{**SCRIPT_JSON, "template": "review"}), 6.0, 6.8, "Chỉ 199.000đ", ComposeOptions())
+    ass = build_ass(Script(**{**SCRIPT_JSON, "template": "review"}), 6.0, 6.8, "Chỉ 199.000đ", ComposeOptions(word_subs=False))
     assert ass.count("Style: Sub") == 1 and "Chỉ 199.000đ" in ass and ass.count("Dialogue:") == 6
 
 

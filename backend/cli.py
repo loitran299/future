@@ -53,14 +53,34 @@ def _muse_providers(s, engine):
     return make
 
 
-def _night(s, day: date, workers: int | None, plan: bool = True, make_providers=None) -> dict[str, int]:
-    """Chạy đêm cho một ngày; in nhật ký có giờ để Task Scheduler ghi ra file."""
+def _notify(s, text: str) -> bool:
+    """Gửi Telegram nếu đã cấu hình; lỗi gửi chỉ in ra, không làm hỏng lệnh."""
+    if not (s.telegram_bot_token and s.telegram_chat_id):
+        return False
+    from backend.reconcile.notify import send_telegram
+
+    try:
+        send_telegram(s.telegram_bot_token, s.telegram_chat_id, text)
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"Không gửi được Telegram: {e}")
+        return False
+
+
+def _night(s, day: date, workers: int | None, plan: bool = True, make_providers=None, check: bool = True) -> dict[str, int]:
+    """Chạy đêm cho một ngày; in nhật ký có giờ để Task Scheduler ghi ra file.
+
+    Trước khi chạy: kiểm tra máy (như `aff doctor`), có lỗi thì báo Telegram và dừng.
+    Xong (hoặc lỗi giữa chừng): gửi tóm tắt qua Telegram nếu đã cấu hình.
+    """
     import logging
     import time
 
-    from sqlmodel import Session
+    from sqlmodel import Session, select
 
+    from backend.core.models import Channel, Video, VideoStatus
     from backend.links.files import export_daily_links, export_to_convert
+    from backend.ops.doctor import format_checks, run_doctor
     from backend.pipeline.planner import plan_day
     from backend.pipeline.runner import queue_ready, run_day
     from backend.review.service import day_summary
@@ -74,26 +94,50 @@ def _night(s, day: date, workers: int | None, plan: bool = True, make_providers=
     engine = _engine()
     out = s.output_dir / f"{day:%Y-%m-%d}"
     say(f"Bắt đầu chạy đêm cho ngày {day}.")
-    if plan:
-        with Session(engine) as ses:
-            res = plan_day(ses, day, s)
-            conv = export_to_convert(ses, day, out)
-            export_daily_links(ses, day, out)
-        say(f"Lên kế hoạch: {res.total} video mới" + (f"; thiếu sản phẩm ở {', '.join(res.short)}" if res.short else "") + ".")
-        if conv:
-            say(f"Còn subid chưa có short link: {conv}")
-    queue_ready(engine, day, s)
-    counts = run_day(engine, day, s, make_providers or _muse_providers(s, engine), workers=workers, log_fn=say)
-    queued = queue_ready(engine, day, s)
+    if check:
+        checks = run_doctor(engine, s)
+        bad = [c for c in checks if c.level == "fail"]
+        if bad:
+            say("Dừng vì máy chưa sẵn sàng:\n" + format_checks(bad))
+            _notify(s, f"❌ Chạy đêm {day:%d/%m} KHÔNG chạy:\n" + format_checks(bad))
+            raise SystemExit(1)
+    try:
+        if plan:
+            with Session(engine) as ses:
+                res = plan_day(ses, day, s)
+                conv = export_to_convert(ses, day, out)
+                export_daily_links(ses, day, out)
+            say(f"Lên kế hoạch: {res.total} video mới" + (f"; thiếu sản phẩm ở {', '.join(res.short)}" if res.short else "") + ".")
+            if conv:
+                say(f"Còn subid chưa có short link: {conv}")
+        queue_ready(engine, day, s)
+        counts = run_day(engine, day, s, make_providers or _muse_providers(s, engine), workers=workers, log_fn=say)
+        queued = queue_ready(engine, day, s)
+    except Exception as e:
+        say(f"Chạy đêm dừng vì lỗi: {e}")
+        _notify(s, f"❌ Chạy đêm {day:%d/%m} dừng giữa chừng: {str(e)[:500]}")
+        raise
     mins = (time.monotonic() - started) / 60
-    say("Kết quả: " + (", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có video nào cần làm") + f" ({mins:.0f} phút).")
+    result = ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có video nào cần làm"
+    say(f"Kết quả: {result} ({mins:.0f} phút).")
     if queued:
         say(f"Thêm {queued} video vào hàng chờ.")
     with Session(engine) as ses:
-        for code, st in sorted(day_summary(ses, day).items()):
-            say(f"  {code}: " + ", ".join(f"{k} {n}" for k, n in sorted(st.items())))
+        summary = day_summary(ses, day)
+        failed = ses.exec(
+            select(Video, Channel).join(Channel, Channel.id == Video.channel_id)
+            .where(Video.run_date == day, Video.status == VideoStatus.FAILED)
+        ).all()
+        fail_lines = [f"v{v.id} {ch.code}: {(v.error or '')[:120]}" for v, ch in failed]
+    for code, st in sorted(summary.items()):
+        say(f"  {code}: " + ", ".join(f"{k} {n}" for k, n in sorted(st.items())))
     if counts.get("composed"):
         say("Video 'composed' chờ short link: nhập link trên UI duyệt (aff serve) hoặc aff import-links.")
+    icon = "⚠️" if fail_lines else "✅"
+    msg = f"{icon} Chạy đêm {day:%d/%m} xong sau {mins:.0f} phút: {result}."
+    if fail_lines:
+        msg += f"\nLỗi ({len(fail_lines)}):\n" + "\n".join(fail_lines[:10])
+    _notify(s, msg)
     return counts
 
 
@@ -121,6 +165,9 @@ def main(argv: list[str] | None = None) -> None:
     ca.add_argument("--voice", default=None, help="giọng đọc riêng của kênh, vd \"giọng nam trầm, miền Bắc\"")
     ca.add_argument("--disable", action="store_true")
     sub.add_parser("channels", help="Liệt kê kênh")
+    ck = sub.add_parser("channel-kit", help="Soạn bộ dựng kênh mới: tên, bio, ảnh đại diện, ảnh bìa, kế hoạch nuôi 14 ngày (cần muse-bridge)")
+    ck.add_argument("code", help="mã kênh đã thêm bằng channel-add")
+    ck.add_argument("--no-images", action="store_true", help="không tạo ảnh đại diện/ảnh bìa")
 
     pd = sub.add_parser("plan-day", help="Chọn sản phẩm cho từng kênh, tạo subid, xuất file link")
     pd.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
@@ -145,7 +192,7 @@ def main(argv: list[str] | None = None) -> None:
     ic.add_argument("file", type=Path)
     rp = sub.add_parser("report", help="Báo cáo hoa hồng theo kênh/mẫu/ngành/sản phẩm/video")
     rp.add_argument("--days", type=int, default=30, help="số ngày gần nhất (0 = từ trước tới nay)")
-    rp.add_argument("--by", choices=["channel", "template", "category", "product", "video"], default="channel")
+    rp.add_argument("--by", choices=["channel", "template", "hook", "category", "product", "video"], default="channel")
     rp.add_argument("--top", type=int, default=15)
     rp.add_argument("--telegram", action="store_true", help="gửi thêm qua Telegram (cần AFF_TELEGRAM_BOT_TOKEN, AFF_TELEGRAM_CHAT_ID)")
 
@@ -155,6 +202,8 @@ def main(argv: list[str] | None = None) -> None:
     mp.add_argument("--image", type=Path, help="ảnh sản phẩm làm khung đầu (bắt buộc với --kind video)")
     mu = sub.add_parser("muse-usage", help="Thống kê lượt gọi Muse theo loại")
     mu.add_argument("--days", type=int, default=7)
+    dr = sub.add_parser("doctor", help="Kiểm tra máy trước khi chạy: ffmpeg, muse-bridge, ổ đĩa, kênh, sản phẩm, Telegram")
+    dr.add_argument("--deep", action="store_true", help="gọi thử Muse (chat + giọng đọc), mất khoảng 1 phút")
     sub.add_parser("serve", help="Chạy API/UI (FastAPI)")
     args = p.parse_args(argv)
 
@@ -223,6 +272,25 @@ def main(argv: list[str] | None = None) -> None:
             for ch in ses.exec(select(Channel).order_by(Channel.code)):
                 hours = ",".join(channel_hours(ch))
                 print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  giờ {hours}  hình {style_for(ch.video_style, ch.code).key}  {ch.name}")
+
+    elif args.cmd == "channel-kit":
+        from sqlmodel import Session, select
+
+        from backend.channels.kit import make_kit
+        from backend.core.models import Channel
+        from backend.providers.muse import MuseClient
+        from backend.providers.usage import db_recorder
+
+        engine = _engine()
+        with Session(engine) as ses:
+            ch = ses.exec(select(Channel).where(Channel.code == args.code)).first()
+        if ch is None:
+            sys.exit(f"Chưa có kênh {args.code}. Thêm bằng: aff channel-add {args.code} tiktok --niche ...")
+        client = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(engine))
+        out = s.output_dir / "channels" / ch.code
+        kit = make_kit(ch, out, client, None if args.no_images else client)
+        print(f"Đã soạn bộ dựng kênh: {out / 'kit.md'}")
+        print("Tên gợi ý: " + ", ".join(kit.names[:3]))
 
     elif args.cmd == "plan-day":
         from sqlmodel import Session
@@ -391,6 +459,15 @@ def main(argv: list[str] | None = None) -> None:
             print(f"Chưa có lượt gọi Muse nào trong {args.days} ngày.")
         for kind, ok, n, avg in rows:
             print(f"{kind:8} {'ok ' if ok else 'lỗi'} {n:>6} lần  tb {avg or 0:.0f} giây")
+
+    elif args.cmd == "doctor":
+        from backend.ops.doctor import format_checks, run_doctor
+
+        checks = run_doctor(_engine(), s, deep=args.deep)
+        print(format_checks(checks))
+        if any(c.level == "fail" for c in checks):
+            sys.exit("Có mục LỖI: sửa trước khi chạy đêm.")
+        print("Máy sẵn sàng.")
 
     elif args.cmd == "serve":
         import uvicorn

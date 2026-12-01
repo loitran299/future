@@ -12,7 +12,7 @@ Chạy `aff serve` rồi mở http://127.0.0.1:8100 trên máy chạy hệ thố
 
 0. Nếu còn video "đã ghép, chờ link": mở **Short link của ngày**, tải file subid, tạo short link trên trang Shopee Affiliate, chọn file CSV kết quả và bấm **Nhập short link**. Video đã ghép xong tự vào hàng chờ (`queue_ready`).
 1. Mở UI, chọn ngày và kênh. Video xếp theo giờ nên đăng; mỗi thẻ ghi giờ, nền tảng, chỗ để link và việc gắn nhãn AI ([platforms](../modules/platforms.md)) (tab: chờ duyệt, đã duyệt, đã đăng, đã bỏ, đang làm/lỗi). Thấy lưới video của hôm nay cho kênh đó.
-2. Xem nhanh, bấm **Duyệt** hoặc **Bỏ** (chọn lý do: sai sản phẩm, giọng lỗi, nhàm…). Lý do lưu ở `videos.reject_reason`, để sau này máy học.
+2. Xem nhanh, bấm **Duyệt** hoặc **Bỏ** (chọn lý do: sai sản phẩm, giọng lỗi, nhàm…). Lý do lưu ở `videos.reject_reason`, để sau này máy học. Video có dòng "⚠ Gần giống video v…" là na ná một video khác đã có ([ops](../modules/ops.md)); nên bỏ một trong hai.
 3. Bấm **Sao chép caption**, **Tải video**, đăng tay lên nền tảng; Shopee Video thì gắn sản phẩm trực tiếp.
 4. Dán URL bài vào UI, bấm **Lưu** → tạo dòng `posts`, video chuyển `posted`. Dán lại URL khác thì sửa URL, không tạo bài mới.
 5. Bấm **Sao chép comment** (lời mời + link), dán dưới bài của mình, ghim, rồi tích **Đã ghim comment**.

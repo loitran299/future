@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
+from backend.content.hooks import HookPattern, choose_hook, pick_patterns
 from backend.content.platforms import get_platform
 from backend.content.templates import BY_KEY, MULTI_TEMPLATES, TEMPLATES, Template
 from backend.core.models import Channel, Product, Video, VideoItem
@@ -25,6 +26,9 @@ class Script:
     comment: str = ""
     scene_prompts: list[str] = field(default_factory=list)
     template: str = ""
+    hook_pattern: str = ""  # kiểu hook đã chọn (backend/content/hooks.py)
+    hook_scores: list[int] = field(default_factory=list)
+    hook_alternatives: list[str] = field(default_factory=list)  # các hook đã viết, theo thứ tự kiểu
 
     @property
     def voice_text(self) -> str:
@@ -70,7 +74,8 @@ def _facts(product: Product) -> list[str]:
     return facts
 
 
-def build_messages(product: Product, channel: Channel, template: Template, n_scenes: int, extras: list[Product] | None = None) -> list[dict]:
+def build_messages(product: Product, channel: Channel, template: Template, n_scenes: int, extras: list[Product] | None = None,
+                   hook_patterns: list[HookPattern] | None = None) -> list[dict]:
     """Prompt viết kịch bản. `extras`: sản phẩm thêm của video nhiều sản phẩm (theo thứ tự)."""
     platform = get_platform(channel.platform)
     products = [product, *(extras or [])]
@@ -85,6 +90,15 @@ def build_messages(product: Product, channel: Channel, template: Template, n_sce
         lines_rule = f"{len(products) + 1} câu: mỗi món đúng 1 câu theo thứ tự (dưới 18 từ), thêm 1 câu chốt"
         max_words = MULTI_MAX_WORDS
     guide = template.guide.replace("{n}", str(len(products)))
+    if hook_patterns:
+        kinds = "; ".join(f"{i}) {p.name}: {p.guide}" for i, p in enumerate(hook_patterns, 1))
+        hook_rule = (f'- "hooks": đúng {len(hook_patterns)} câu mở đầu khác nhau, mỗi câu dưới 12 từ, nói hoặc gợi đúng sản phẩm, '
+                     f"lần lượt theo các kiểu: {kinds}.")
+        hook_json = '"hooks": ["..."], '
+    else:
+        hook_rule = '- "hook": 1 câu mở đầu dưới 12 từ, gây tò mò ngay giây đầu.'
+        hook_json = '"hook": "...", '
+
     system = (
         "Bạn là người làm video ngắn bán hàng Shopee (TikTok/Reels/Shopee Video) bằng tiếng Việt, giọng nói tự nhiên như người thật review. "
         "Chỉ dùng thông tin được cho; KHÔNG bịa thông số, công dụng y tế, khuyến mãi hay quà tặng không có trong dữ liệu."
@@ -96,14 +110,14 @@ Kênh: {channel.name or channel.code} (ngách: {channel.niche or 'tổng hợp'}
 Mẫu kịch bản: {template.name}: {guide}
 
 Yêu cầu:
-- "hook": 1 câu mở đầu dưới 12 từ, gây tò mò ngay giây đầu.
+{hook_rule}
 - "lines": {lines_rule}, tổng cả hook và lines dưới {max_words} từ; câu cuối nói ý "{platform.cta}".
 - "caption": caption đăng bài cho {platform.name}: {platform.style}; dưới {platform.caption_max} ký tự.
 - "hashtags": 4–6 hashtag tiếng Việt không dấu, có "#shopee".
 - "comment": nội dung bình luận ngắn mời bấm link (link sẽ được chèn sau, không tự viết link).
 - "scene_prompts": đúng {n_scenes} mô tả chuyển động máy quay cho clip làm từ ảnh sản phẩm thật (tiếng Anh), sản phẩm phải giữ nguyên hình dạng, màu, chữ; chỉ chuyển động máy nhẹ, ánh sáng, bối cảnh.
 
-Trả về đúng một JSON: {{"hook": "...", "lines": ["..."], "caption": "...", "hashtags": ["..."], "comment": "...", "scene_prompts": ["..."]}}"""
+Trả về đúng một JSON: {{{hook_json}"lines": ["..."], "caption": "...", "hashtags": ["..."], "comment": "...", "scene_prompts": ["..."]}}"""
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -115,7 +129,8 @@ def _clean_list(v, limit: int) -> list[str]:
 
 def parse_script(raw: str | dict, template_key: str, n_scenes: int, max_words: int = MAX_WORDS) -> Script:
     data = json.loads(raw) if isinstance(raw, str) else raw
-    hook = str(data.get("hook", "")).strip()
+    hooks = _clean_list(data.get("hooks"), 5)
+    hook = hooks[0] if hooks else str(data.get("hook", "")).strip()
     lines = _clean_list(data.get("lines"), 6)
     if not hook or not lines:
         raise ValueError("Kịch bản thiếu hook hoặc lines")
@@ -141,10 +156,11 @@ def parse_script(raw: str | dict, template_key: str, n_scenes: int, max_words: i
         comment=str(data.get("comment", "")).strip() or "Link sản phẩm ở đây nè 👇",
         scene_prompts=scenes,
         template=template_key,
+        hook_alternatives=hooks,
     )
 
 
-def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path, n_scenes: int) -> Script:
+def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path, n_scenes: int, hook_variants: int = 3) -> Script:
     product = session.get(Product, video.product_id)
     channel = session.get(Channel, video.channel_id)
     extras = video_extras(session, video.id)
@@ -152,8 +168,15 @@ def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path
         template = BY_KEY.get(video.template) or MULTI_TEMPLATES[1 if len(extras) == 1 else 0]
     else:
         template = BY_KEY.get(video.template) or pick_template(session, video)
-    raw = llm.complete(build_messages(product, channel, template, n_scenes, extras), json_mode=True)
+    patterns = pick_patterns(video.id, hook_variants) if hook_variants > 1 else []
+    raw = llm.complete(build_messages(product, channel, template, n_scenes, extras, patterns), json_mode=True)
     script = parse_script(raw, template.key, n_scenes, MULTI_MAX_WORDS if extras else MAX_WORDS)
+    if len(script.hook_alternatives) > 1:
+        best, scores = choose_hook(llm, script.hook_alternatives, product.name)
+        script.hook, script.hook_scores = script.hook_alternatives[best], scores
+        if best < len(patterns):
+            script.hook_pattern = patterns[best].key
+    video.hook_pattern = script.hook_pattern
     workdir.mkdir(parents=True, exist_ok=True)
     script.save(workdir / "script.json")
     video.template = template.key

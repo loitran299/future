@@ -15,6 +15,8 @@ updated: 2026-12-01
 
 Ngách cụ thể cho 10 kênh đầu chưa chốt (Loi: "chưa có rule"). Đề xuất chọn theo kết quả đối soát tuần 4.
 
+Dựng kênh mới: [channel-setup](../workflows/channel-setup.md).
+
 ## Liên quan
 - [goals](goals.md) · [content-rules](content-rules.md) · [risks](../risks.md)
 - [platform-rules](../research/platform-rules.md) — nhịp đăng và chỗ đặt link theo từng nền tảng (nghiên cứu 01/12, khớp với nhịp 1–2 bài/kênh/ngày đã chốt)

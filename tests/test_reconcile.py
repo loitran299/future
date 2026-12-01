@@ -150,3 +150,13 @@ def test_api_and_cli(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         main(["report", "--telegram"])  # chưa cấu hình
     config.get_settings.cache_clear()
+
+
+def test_breakdown_by_hook(ses):
+    v1, v2, v3 = _seed(ses)
+    v1.hook_pattern = "price"
+    ses.add(v1)
+    ses.commit()
+    import_commissions(ses, _csv("A1,Hoàn thành,2026-12-16 10:00:00,11,1,Nồi chiên,200.000,1,20.000,bep01_20261215_v1,"))
+    rows = breakdown(ses, "hook")
+    assert rows[0]["key"] == "price" and rows[0]["commission_vnd"] == 20000

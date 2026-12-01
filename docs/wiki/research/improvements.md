@@ -10,7 +10,7 @@ updated: 2026-12-01
 Tổng hợp từ [open-source-repos](open-source-repos.md) và [platform-rules](platform-rules.md). Mới là đề xuất, chưa có code. Mỗi mục ghi: vì sao, làm gì trong `future`, công sức (thấp/vừa/cao).
 
 ## Đã làm (cùng ngày, sau khi nghiên cứu)
-Đã có code ở [platforms](../modules/platforms.md): mục 1 (nhãn AI, `AFF_AD_TAG`), mục 2 (chỗ để link theo nền tảng), mục 4 (giới hạn bài khi nuôi kênh mới, giờ đăng), mục 10 (caption/hashtag/CTA theo nền tảng), một phần mục 3 và 6 (5 phong cách video theo kênh, thêm 4 mẫu kịch bản; chưa có video nhiều sản phẩm và kiểm tra trùng). Còn mở: 3 (kiểm tra trùng), 5, 6 (nhiều sản phẩm), 7, 8, 9, 11, 12, 13, và điểm mâu thuẫn số 1 dưới đây.
+Đã có code ở [platforms](../modules/platforms.md): mục 1 (nhãn AI, `AFF_AD_TAG`), mục 2 (chỗ để link theo nền tảng), mục 4 (giới hạn bài khi nuôi kênh mới, giờ đăng), mục 10 (caption/hashtag/CTA theo nền tảng), một phần mục 3 và 6 (5 phong cách video theo kênh, thêm 4 mẫu kịch bản; chưa có video nhiều sản phẩm và kiểm tra trùng). Sau đó làm thêm: mục 3 (kiểm tra trùng bằng dHash, [ops](../modules/ops.md)), mục 6 (video nhiều sản phẩm), mục 8 (`aff doctor`, QC sau ghép, báo Telegram), hook library + chấm hook, phụ đề từng từ. Còn mở: 5, 7, 9, 11, 12, 13, và điểm mâu thuẫn số 1 dưới đây.
 
 ## Hai điểm mâu thuẫn với kế hoạch hiện tại (cần chốt)
 

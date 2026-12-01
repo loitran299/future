@@ -142,7 +142,7 @@ def test_night_command(tmp_path, monkeypatch, capsys):
     csv.write_text("name,link,price,commission,sold,category\nDao,https://shopee.vn/product/1/2,150000,10%,900,Bếp\n", encoding="utf-8")
     main(["import-products", str(csv)])
     main(["channel-add", "bep01", "tiktok", "--quota", "1"])
-    counts = _night(config.get_settings(), D, workers=1, make_providers=lambda: Providers(llm=Down(), video=None, tts=None, vlm=None))
+    counts = _night(config.get_settings(), D, workers=1, make_providers=lambda: Providers(llm=Down(), video=None, tts=None, vlm=None), check=False)
     out = capsys.readouterr().out
     assert counts == {"planned": 1}
     assert "1 video mới" in out and "muse-bridge chưa chạy" in out and "bep01: planned 1" in out
