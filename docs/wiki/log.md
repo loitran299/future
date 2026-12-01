@@ -6,6 +6,7 @@ updated: 2026-12-01
 
 # Nhật ký
 
+- 2026-12-01 — Nghiên cứu cải tiến: thêm research/improvements, open-source-repos, platform-rules; link từ risks, channels, content-rules. Chưa đổi code.
 - 2026-12-01 — Áp dụng nghiên cứu nền tảng: chỗ để link theo nền tảng (TikTok bio, Shorts qua YouTube Shopping), nhãn AI bắt buộc, `AFF_AD_TAG` (#quangcao), giới hạn bài khi nuôi kênh mới (`AFF_WARMUP_DAYS`/`AFF_WARMUP_QUOTA`, `channels.started_on`).
 - 2026-12-01 — Đa dạng hình: 5 phong cách video theo kênh (`compose/styles.py`, `channels.video_style`), thêm 4 mẫu kịch bản (pov, faq, before, first).
 - 2026-12-01 — Nền tảng đăng: `backend/content/platforms.py` (caption, hashtag, CTA, giờ vàng, nhãn AI), `channels.post_hours`, `videos.post_slot`, trang duyệt xếp theo giờ đăng. Trang mới modules/platforms.
