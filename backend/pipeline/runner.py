@@ -142,3 +142,31 @@ def run_day(
             st = str(f.result())
             counts[st] = counts.get(st, 0) + 1
     return counts
+
+
+def queue_ready(engine: Engine, run_date: date, settings: Settings) -> int:
+    """Đưa video `composed` đã có short link vào hàng chờ (không cần gọi Muse).
+
+    Dùng sau khi nhập short link (CLI `import-links` hoặc nút nhập link trên UI), vì đêm
+    chạy `make` thường xong video trước khi có link. Trả số video vừa vào hàng chờ.
+    """
+    n = 0
+    with Session(engine) as s:
+        rows = s.exec(
+            select(Video, AffiliateLink)
+            .join(AffiliateLink, AffiliateLink.video_id == Video.id)
+            .where(Video.run_date == run_date, Video.status == VideoStatus.COMPOSED, AffiliateLink.short_link != "")
+        ).all()
+        for v, link in rows:
+            wd = Path(v.workdir)
+            wd = wd if wd.is_absolute() else settings.output_dir / wd
+            try:
+                _finish_queue(wd, Script.load(wd / "script.json"), link)
+            except (OSError, ValueError, TypeError) as e:
+                log.warning("v%s: không đưa vào hàng chờ được: %s", v.id, e)
+                continue
+            v.status, v.updated_at = VideoStatus.QUEUED, datetime.now(timezone.utc)
+            s.add(v)
+            n += 1
+        s.commit()
+    return n

@@ -1,9 +1,9 @@
 ---
 title: CLI aff và API
-summary: Lệnh aff (init-db, import-products, products, channel-add, channels, plan-day, import-links, muse-probe, muse-usage, serve) và các endpoint FastAPI đọc dữ liệu.
+summary: Lệnh aff (init-db, import-products, products, channel-add, channels, plan-day, import-links, make, night, videos, muse-probe, muse-usage, serve), chạy đêm bằng Task Scheduler, và các endpoint FastAPI.
 status: partial
-sources: [backend/cli.py, backend/app/main.py, backend/core/config.py, pyproject.toml, .env.example]
-updated: 2026-11-30
+sources: [backend/cli.py, backend/app/main.py, backend/core/config.py, pyproject.toml, .env.example, scripts/night.ps1]
+updated: 2026-12-01
 ---
 
 # CLI `aff` và API
@@ -20,7 +20,20 @@ aff import-links short_links.csv          # file có cột subid + short link
 #  -> output/<ngày>/links_<ngày>.csv : mọi link của ngày
 aff make                                  # kịch bản → hình + giọng → ghép → hàng chờ
 aff videos                                # xem trạng thái
+aff serve                                 # UI duyệt/đăng ở http://127.0.0.1:8100
 ```
+
+## Chạy đêm (tuần 3)
+
+`aff night [--date] [--workers N] [--no-plan]`: plan-day → đưa video có link vào hàng chờ → make → hàng chờ lần nữa → in tổng kết theo kênh (mỗi dòng có giờ). Video xong trước khi có short link nằm ở `composed`; sáng ra nhập link trên UI là vào hàng chờ.
+
+Windows: `scripts/night.ps1` chạy `aff night` cho ngày đăng (chạy sau 12 giờ trưa thì là ngày mai), ghi `logs/night_<ngày>.log`. Đăng ký một lần:
+
+```
+schtasks /Create /SC DAILY /ST 23:30 /TN "aff-night" /TR "powershell -NoProfile -ExecutionPolicy Bypass -File C:\Project\future\scripts\night.ps1"
+```
+
+Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 
 ## Lệnh
 
@@ -32,15 +45,16 @@ aff videos                                # xem trạng thái
 | `channel-add CODE PLATFORM [--niche] [--quota] [--disable]` | Thêm/sửa kênh |
 | `channels` | Liệt kê kênh |
 | `plan-day [--date]` | Lên kế hoạch ngày + xuất file link ([links](links.md)) |
-| `import-links FILE [--date]` | Nhập short link |
+| `import-links FILE [--date]` | Nhập short link, đưa video đã ghép vào hàng chờ |
 | `make [--date] [--limit] [--video] [--workers] [--retry-failed]` | Làm video ([production](production.md)) |
+| `night [--date] [--workers] [--no-plan]` | Chạy đêm: plan-day + make + hàng chờ |
 | `videos [--date]` | Trạng thái video của ngày |
 | `muse-probe --kind chat/image/video/speech --count N [--image]` | Đo quota Muse ([muse-client](muse-client.md)) |
 | `muse-usage [--days]` | Thống kê lượt gọi Muse |
-| `serve` | FastAPI ở `AFF_HOST:AFF_PORT` (mặc định 127.0.0.1:8100) |
+| `serve` | UI duyệt/đăng + API ở `AFF_HOST:AFF_PORT` (mặc định 127.0.0.1:8100) |
 
-## API (chỉ đọc, UI duyệt làm ở tuần 3)
-`GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`
+## API
+Đọc: `GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`. UI duyệt/đăng: `GET /` và `/api/...`, xem [review-and-post](../workflows/review-and-post.md).
 
 ## Liên quan
 - [overview](../architecture/overview.md) · [daily-run](../workflows/daily-run.md) · [tests](tests.md)

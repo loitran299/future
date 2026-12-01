@@ -41,6 +41,62 @@ def _resume_status(output_dir: Path, video):
     return VideoStatus.PLANNED
 
 
+def _muse_providers(s, engine):
+    from backend.pipeline.runner import Providers
+    from backend.providers.muse import MuseClient
+    from backend.providers.usage import db_recorder
+
+    def make():
+        c = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(engine))
+        return Providers(llm=c, video=c, tts=c, vlm=c if s.qc_min_score > 0 else None)
+
+    return make
+
+
+def _night(s, day: date, workers: int | None, plan: bool = True, make_providers=None) -> dict[str, int]:
+    """Chạy đêm cho một ngày; in nhật ký có giờ để Task Scheduler ghi ra file."""
+    import logging
+    import time
+
+    from sqlmodel import Session
+
+    from backend.links.files import export_daily_links, export_to_convert
+    from backend.pipeline.planner import plan_day
+    from backend.pipeline.runner import queue_ready, run_day
+    from backend.review.service import day_summary
+
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+
+    def say(msg: str) -> None:
+        print(f"{datetime.now():%H:%M:%S} {msg}", flush=True)
+
+    started = time.monotonic()
+    engine = _engine()
+    out = s.output_dir / f"{day:%Y-%m-%d}"
+    say(f"Bắt đầu chạy đêm cho ngày {day}.")
+    if plan:
+        with Session(engine) as ses:
+            res = plan_day(ses, day, s)
+            conv = export_to_convert(ses, day, out)
+            export_daily_links(ses, day, out)
+        say(f"Lên kế hoạch: {res.total} video mới" + (f"; thiếu sản phẩm ở {', '.join(res.short)}" if res.short else "") + ".")
+        if conv:
+            say(f"Còn subid chưa có short link: {conv}")
+    queue_ready(engine, day, s)
+    counts = run_day(engine, day, s, make_providers or _muse_providers(s, engine), workers=workers, log_fn=say)
+    queued = queue_ready(engine, day, s)
+    mins = (time.monotonic() - started) / 60
+    say("Kết quả: " + (", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có video nào cần làm") + f" ({mins:.0f} phút).")
+    if queued:
+        say(f"Thêm {queued} video vào hàng chờ.")
+    with Session(engine) as ses:
+        for code, st in sorted(day_summary(ses, day).items()):
+            say(f"  {code}: " + ", ".join(f"{k} {n}" for k, n in sorted(st.items())))
+    if counts.get("composed"):
+        say("Video 'composed' chờ short link: nhập link trên UI duyệt (aff serve) hoặc aff import-links.")
+    return counts
+
+
 def main(argv: list[str] | None = None) -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows: in được tiếng Việt
@@ -74,6 +130,10 @@ def main(argv: list[str] | None = None) -> None:
     mk.add_argument("--video", type=int, action="append", help="chỉ làm video có id này (lặp lại được)")
     mk.add_argument("--workers", type=int, help="số video làm song song, mặc định AFF_WORKERS")
     mk.add_argument("--retry-failed", action="store_true", help="đưa video failed về bước đang dở để làm lại")
+    nt = sub.add_parser("night", help="Chạy đêm: plan-day + make + đưa video có link vào hàng chờ (dùng với Task Scheduler)")
+    nt.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
+    nt.add_argument("--workers", type=int, help="số video làm song song, mặc định AFF_WORKERS")
+    nt.add_argument("--no-plan", action="store_true", help="bỏ qua plan-day, chỉ làm video đã lên kế hoạch")
     vl = sub.add_parser("videos", help="Liệt kê video của ngày và trạng thái")
     vl.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
 
@@ -158,12 +218,17 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session
 
         from backend.links.files import export_daily_links, import_short_links
+        from backend.pipeline.runner import queue_ready
 
         day = _day(args.date)
-        with Session(_engine()) as ses:
+        engine = _engine()
+        with Session(engine) as ses:
             n, missing = import_short_links(ses, args.file.read_text(encoding="utf-8-sig"))
             daily = export_daily_links(ses, day, s.output_dir / f"{day:%Y-%m-%d}")
+        queued = queue_ready(engine, day, s)
         print(f"Cập nhật {n} short link. File link của ngày: {daily}")
+        if queued:
+            print(f"Đưa {queued} video đã ghép xong vào hàng chờ duyệt.")
         if missing:
             print(f"Không tìm thấy {len(missing)} subid: {', '.join(missing[:10])}")
 
@@ -173,9 +238,7 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session, select
 
         from backend.core.models import Video, VideoStatus
-        from backend.pipeline.runner import Providers, run_day
-        from backend.providers.muse import MuseClient
-        from backend.providers.usage import db_recorder
+        from backend.pipeline.runner import run_day
 
         logging.basicConfig(level=logging.WARNING, format="%(message)s")
         day = _day(args.date)
@@ -190,14 +253,13 @@ def main(argv: list[str] | None = None) -> None:
                 ses.commit()
             print(f"Đưa {len(failed)} video failed về làm lại.")
 
-        def providers():
-            c = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(engine))
-            return Providers(llm=c, video=c, tts=c, vlm=c if s.qc_min_score > 0 else None)
-
-        counts = run_day(engine, day, s, providers, workers=args.workers, limit=args.limit, video_ids=args.video)
+        counts = run_day(engine, day, s, _muse_providers(s, engine), workers=args.workers, limit=args.limit, video_ids=args.video)
         print("Kết quả: " + (", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có video nào cần làm"))
         if counts.get("composed"):
             print("Video 'composed' đang chờ short link: chạy aff import-links rồi aff make lại để đưa vào hàng chờ.")
+
+    elif args.cmd == "night":
+        _night(s, _day(args.date), args.workers, plan=not args.no_plan)
 
     elif args.cmd == "videos":
         from sqlmodel import Session, select

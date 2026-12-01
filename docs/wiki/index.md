@@ -1,14 +1,14 @@
 ---
 title: Wiki future — mục lục
 summary: Điểm vào của wiki. Mỗi trang 1 dòng; đọc trang này rồi chỉ mở trang cần.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Wiki future
 
 Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
 
-Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ). Chưa có: UI duyệt/đăng, đối soát.
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ), chạy đêm (`aff night`), UI duyệt/đăng. Chưa có: đối soát.
 
 ## Nghiệp vụ
 - [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
@@ -23,7 +23,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [muse-bridge](architecture/muse-bridge.md) — cách gọi muse-bridge, quota, giới hạn.
 
 ## Module code
-- [cli](modules/cli.md) — lệnh `aff` và API đọc dữ liệu; việc mỗi ngày khi chưa có Open API. `partial`
+- [cli](modules/cli.md) — lệnh `aff`, chạy đêm bằng Task Scheduler, API; việc mỗi ngày khi chưa có Open API. `partial`
 - [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
 - [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
@@ -32,7 +32,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 
 ## Luồng việc
 - [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (đã có code cả 6 bước). `partial`
-- [review-and-post](workflows/review-and-post.md) — việc của người mỗi sáng: duyệt, đăng, comment. `planned`
+- [review-and-post](workflows/review-and-post.md) — UI duyệt/đăng mỗi sáng: duyệt, bỏ có lý do, tải video, dán URL bài, ghim comment. `done`
 - [reconcile](workflows/reconcile.md) — đối soát hoa hồng theo subid, vòng phản hồi. `planned`
 
 ## Khác

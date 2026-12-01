@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duyệt và đăng video</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#ee4d2d; --ok:#1f8a4c; --warn:#b26a00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#20201e; --ink:#ececea; --muted:#a3a39d; --line:#34342f; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 16px; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select, button, textarea { font:inherit; color:inherit; }
+  input, select { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  button { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:var(--muted); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.okb { background:var(--ok); border-color:var(--ok); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .tab { border-radius:999px; padding:4px 12px; }
+  .tab.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  main { padding:16px; max-width:1400px; margin:0 auto; }
+  .links { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:16px; }
+  .links summary { cursor:pointer; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card video, .card .novideo { width:100%; aspect-ratio:9/16; max-height:460px; background:#000; display:block; object-fit:contain; }
+  .novideo { display:flex !important; align-items:center; justify-content:center; color:#aaa; font-size:13px; }
+  .body { padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .name { font-weight:600; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); }
+  .pill.queued { color:var(--warn); border-color:var(--warn); }
+  .pill.approved { color:var(--ok); border-color:var(--ok); }
+  .pill.posted { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .pill.rejected, .pill.failed { color:var(--bad); border-color:var(--bad); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  .row input { flex:1; min-width:0; }
+  .err { color:var(--bad); font-size:13px; word-break:break-word; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:8px 14px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duyệt và đăng video</h1>
+  <div class="bar">
+    <input type="date" id="day">
+    <select id="channel"><option value="">Mọi kênh</option></select>
+    <button id="reload">Tải lại</button>
+    <span class="meta" id="counts"></span>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <details class="links" id="linksBox">
+    <summary>Short link của ngày</summary>
+    <p class="meta">1. Tải file subid còn thiếu link, tạo short link trên trang Shopee Affiliate. 2. Chọn file CSV có cột subid và short link để nhập. Video đã ghép xong sẽ tự vào hàng chờ.</p>
+    <div class="bar">
+      <a id="convertLink"><button>Tải file subid cần tạo link</button></a>
+      <input type="file" id="linksFile" accept=".csv,text/csv">
+      <button class="primary" id="linksUpload">Nhập short link</button>
+    </div>
+  </details>
+  <div class="grid" id="grid"></div>
+</main>
+<div id="toast"></div>
+<script>
+const TABS = [
+  ["queued", "Chờ duyệt"], ["approved", "Đã duyệt, chờ đăng"], ["posted", "Đã đăng"],
+  ["rejected", "Đã bỏ"], ["working", "Đang làm / lỗi"],
+];
+const STATUS_VI = { planned:"chờ làm", link_ready:"có link", scripted:"có kịch bản", media_ready:"có hình + giọng", composed:"đã ghép, chờ link", queued:"chờ duyệt", approved:"đã duyệt", rejected:"đã bỏ", posted:"đã đăng", failed:"lỗi" };
+const WORKING = ["planned", "link_ready", "scripted", "media_ready", "composed", "failed"];
+const $ = (id) => document.getElementById(id);
+let state = { tab: "queued", data: null };
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function money(v) { return v ? v.toLocaleString("vi-VN") + "đ" : ""; }
+function tabOf(st) { return WORKING.includes(st) ? "working" : st; }
+
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("Đã sao chép " + what);
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ("Lỗi " + r.status));
+  return j;
+}
+
+async function load() {
+  const day = $("day").value, ch = $("channel").value;
+  $("convertLink").href = `/api/days/${day}/links-to-convert`;
+  state.data = await api(`/api/review/${day}` + (ch ? `?channel=${encodeURIComponent(ch)}` : ""));
+  const chans = Object.keys(state.data.summary).sort();
+  const sel = $("channel");
+  if (!ch) sel.innerHTML = '<option value="">Mọi kênh</option>' + chans.map((c) => `<option>${esc(c)}</option>`).join("");
+  render();
+}
+
+function render() {
+  const vids = state.data.videos;
+  const n = {}; vids.forEach((v) => { const t = tabOf(v.status); n[t] = (n[t] || 0) + 1; });
+  $("tabs").innerHTML = TABS.map(([k, label]) => `<button class="tab ${k === state.tab ? "on" : ""}" data-tab="${k}">${label} (${n[k] || 0})</button>`).join("");
+  $("counts").textContent = `${vids.length} video`;
+  const list = vids.filter((v) => tabOf(v.status) === state.tab);
+  $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">Không có video nào ở mục này.</div>`;
+}
+
+function card(v) {
+  const id = v.video_id;
+  const media = v.has_video
+    ? `<video controls preload="none" playsinline poster="/api/videos/${id}/file/thumb.jpg" src="/api/videos/${id}/file/video.mp4"></video>`
+    : `<div class="novideo">Chưa có video</div>`;
+  const reasons = state.data.reasons.map((r) => `<option>${esc(r)}</option>`).join("");
+  let actions = "";
+  if (["queued", "approved", "rejected"].includes(v.status)) {
+    actions += `<div class="row">
+      ${v.status !== "approved" ? `<button class="okb" data-act="approve" data-id="${id}">Duyệt</button>` : ""}
+      ${v.status !== "rejected" ? `<select id="why${id}">${reasons}</select><button data-act="reject" data-id="${id}">Bỏ</button>` : ""}
+    </div>`;
+  }
+  if (["queued", "approved", "posted"].includes(v.status)) {
+    actions += `<div class="row">
+      <button data-act="caption" data-id="${id}">Sao chép caption</button>
+      ${v.has_video ? `<a href="/api/videos/${id}/file/video.mp4?download=1"><button>Tải video</button></a>` : ""}
+    </div>
+    <div class="row"><input id="url${id}" placeholder="Dán URL bài đã đăng" value="${esc(v.post_url)}"><button class="primary" data-act="posted" data-id="${id}">Lưu</button></div>
+    <div class="row"><button data-act="comment" data-id="${id}">Sao chép comment</button>
+      ${v.post_url ? `<label class="meta"><input type="checkbox" data-act="pinned" data-id="${id}" ${v.comment_pinned ? "checked" : ""}> Đã ghim comment</label>` : ""}
+    </div>`;
+  }
+  return `<div class="card">${media}<div class="body">
+    <div><span class="pill ${esc(v.status)}">${esc(STATUS_VI[v.status] || v.status)}</span> <span class="meta">${esc(v.channel)} · ${esc(v.platform)} · v${id}</span></div>
+    <div class="name">${esc(v.product)}</div>
+    <div class="meta">${money(v.price_vnd)} · ${esc(v.template)} · ${v.short_link ? "có link" : "chưa có short link"}</div>
+    ${v.reject_reason ? `<div class="err">Bỏ: ${esc(v.reject_reason)}</div>` : ""}
+    ${v.error ? `<div class="err">${esc(v.error)}</div>` : ""}
+    ${actions}
+  </div></div>`;
+}
+
+async function act(el) {
+  const id = +el.dataset.id, v = state.data.videos.find((x) => x.video_id === id);
+  try {
+    switch (el.dataset.act) {
+      case "approve": await api(`/api/videos/${id}/approve`, {}); toast("Đã duyệt v" + id); break;
+      case "reject": await api(`/api/videos/${id}/reject`, { reason: $("why" + id).value }); toast("Đã bỏ v" + id); break;
+      case "posted": await api(`/api/videos/${id}/posted`, { url: $("url" + id).value }); toast("Đã lưu URL bài v" + id); break;
+      case "pinned": await api(`/api/videos/${id}/pinned`, { pinned: el.checked }); toast(el.checked ? "Đã ghi nhận ghim comment" : "Bỏ đánh dấu ghim"); break;
+      case "caption": return copy(v.caption, "caption");
+      case "comment": return copy(v.comment || v.short_link, "comment");
+    }
+    await load();
+  } catch (e) { toast(e.message); }
+}
+
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { state.tab = tab.dataset.tab; render(); return; }
+  const b = e.target.closest("button[data-act]");
+  if (b) act(b);
+});
+document.addEventListener("change", (e) => { if (e.target.matches("input[data-act=pinned]")) act(e.target); });
+$("day").addEventListener("change", () => { $("channel").value = ""; load(); });
+$("channel").addEventListener("change", load);
+$("reload").addEventListener("click", load);
+$("linksUpload").addEventListener("click", async () => {
+  const f = $("linksFile").files[0];
+  if (!f) return toast("Chọn file CSV short link trước");
+  try {
+    const r = await api(`/api/days/${$("day").value}/links`, { csv: await f.text() });
+    toast(`Nhập ${r.updated} link, ${r.queued} video vào hàng chờ` + (r.missing.length ? `, ${r.missing.length} subid không khớp` : ""));
+    await load();
+  } catch (e) { toast(e.message); }
+});
+
+const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+$("day").value = d.toISOString().slice(0, 10);
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>
