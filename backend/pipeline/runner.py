@@ -25,6 +25,8 @@ from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
 from backend.media.generate import Media, make_media
+from backend.media.ffmpeg import FFmpegError
+from backend.ops.dedup import find_similar, frame_hash
 from backend.ops.qc import check_video
 from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
 
@@ -177,6 +179,13 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
                     res = check_video(out, settings.video_width, settings.video_height)
                     if not res.ok:
                         raise RuntimeError("video không đạt: " + "; ".join(res.problems))
+                if settings.dedup_check:
+                    try:
+                        v.frame_hash = frame_hash(out)
+                        twin = find_similar(s, v, v.frame_hash)
+                        v.dup_of = twin.id if twin else None
+                    except FFmpegError as e:  # không chặn video vì lỗi lấy mã
+                        log.warning("v%s: không tính được mã khung hình: %s", v.id, e)
                 return VideoStatus.COMPOSED
 
             if not step("ghép video", compose_step):

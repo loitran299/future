@@ -68,6 +68,7 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
             "link_hint": pf.link_hint,
             "ai_label": pf.ai_label,
             "post_slot": v.post_slot,
+            "dup_of": v.dup_of,
             "product": " · ".join([pr.name, *extra_names.get(v.id, [])]),
             "kind": v.kind,
             "n_products": 1 + len(extra_names.get(v.id, [])),

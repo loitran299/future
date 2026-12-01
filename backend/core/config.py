@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     font_name: str = "Arial"  # font cho phụ đề (Windows có sẵn Arial)
     music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
     music_volume: float = 0.12
+    dedup_check: bool = True  # cảnh báo video gần giống video khác trong 30 ngày (trên trang duyệt)
     qc_video: bool = True  # kiểm tra video sau khi ghép (thời lượng, 9:16, có tiếng, im lặng dài)
 
     # Video nhiều sản phẩm (top N / so sánh)

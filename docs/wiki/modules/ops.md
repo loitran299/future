@@ -1,8 +1,8 @@
 ---
 title: Vận hành - doctor, kiểm tra video, báo Telegram
-summary: aff doctor kiểm tra máy (ffmpeg + libass, muse-bridge, ổ đĩa, kênh, sản phẩm, Telegram); QC sau khi ghép (thời lượng, 9:16, có tiếng, im lặng dài); aff night tự kiểm tra trước và báo Telegram khi dừng, lỗi hoặc xong.
+summary: aff doctor kiểm tra máy (ffmpeg + libass, muse-bridge, ổ đĩa, kênh, sản phẩm, Telegram); QC sau khi ghép (thời lượng, 9:16, có tiếng, im lặng dài); cảnh báo video gần giống nhau giữa các kênh (dHash khung hình); aff night tự kiểm tra trước và báo Telegram khi dừng, lỗi hoặc xong.
 status: done
-sources: [backend/ops/doctor.py, backend/ops/qc.py, backend/cli.py, backend/pipeline/runner.py]
+sources: [backend/ops/doctor.py, backend/ops/qc.py, backend/ops/dedup.py, backend/cli.py, backend/pipeline/runner.py]
 updated: 2026-12-01
 ---
 
@@ -24,6 +24,9 @@ Có mục LỖI thì lệnh thoát mã 1.
 
 ## Kiểm tra video sau khi ghép (`check_video`)
 Bật bằng `AFF_QC_VIDEO` (mặc định bật). Sau bước ghép, video phải: dài 5–65 giây, đúng `AFF_VIDEO_WIDTH`×`AFF_VIDEO_HEIGHT`, có tiếng, không có đoạn im lặng > 3 giây (`silencedetect` −45 dB). Không đạt thì bước ghép báo lỗi → thử lại → quá `AFF_MAX_ATTEMPTS` thì `failed`, video hỏng không vào hàng chờ.
+
+## Kiểm tra video trùng (`dedup.py`)
+Bật bằng `AFF_DEDUP_CHECK` (mặc định bật). Sau khi ghép, lấy 3 khung ở 20%, 50%, 80% thời lượng, tính dHash 64 bit mỗi khung, lưu vào `videos.frame_hash`. So với video còn hiệu lực (composed/queued/approved/posted) trong 30 ngày: nếu cả 3 khung lệch ≤ 8 bit thì ghi `videos.dup_of` = id video giống nhất. Trang duyệt hiện "⚠ Gần giống video v…"; người quyết định bỏ hay giữ, máy không tự chặn.
 
 ## Chạy đêm (`aff night`)
 - Trước khi chạy: `run_doctor` (không `--deep`); có LỖI thì dừng, gửi Telegram "KHÔNG chạy" kèm lý do.
