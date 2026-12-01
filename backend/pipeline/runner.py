@@ -8,6 +8,7 @@ bước dở. Lỗi: tăng `attempts`, ghi `error`; quá `max_attempts` thì `fa
 """
 
 import logging
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -24,7 +25,7 @@ from backend.content.script import Script, video_extras, write_script
 from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
-from backend.media.generate import Media, make_media
+from backend.media.generate import Media, make_media, reset_video_block
 from backend.media.ffmpeg import FFmpegError
 from backend.ops.dedup import find_similar, frame_hash
 from backend.ops.qc import check_video
@@ -123,25 +124,30 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
         tag = f"[{ch.code} v{v.id}]"
 
         def step(name: str, fn: Callable[[], VideoStatus]) -> bool:
-            try:
-                # Không autoflush trong lúc gọi Muse (có thể mất vài phút): nếu flush giữa chừng,
-                # SQLite giữ khóa ghi suốt bước đó và các video song song bị "database is locked".
-                with s.no_autoflush:
-                    status = fn()
-                v.status = status
-                v.attempts, v.error = 0, None
-                ok = True
-            except Exception as e:  # noqa: BLE001 - mọi lỗi của một bước đều ghi lại để thử lại sau
-                v.attempts += 1
-                v.error = f"{name}: {e}"[:1000]
-                if v.attempts >= settings.max_attempts:
-                    v.status = VideoStatus.FAILED
-                log_fn(f"{tag} lỗi ở bước {name} (lần {v.attempts}): {e}")
-                ok = False
-            v.updated_at = datetime.now(timezone.utc)
-            s.add(v)
-            s.commit()
-            return ok
+            # Thử lại ngay trong lần chạy này (Muse hay lỗi thoáng qua, vd không trả âm thanh),
+            # để chạy đêm không bỏ dở video tới tận đêm sau. Hết lượt thì video `failed`.
+            while True:
+                try:
+                    # Không autoflush trong lúc gọi Muse (có thể mất vài phút): nếu flush giữa chừng,
+                    # SQLite giữ khóa ghi suốt bước đó và các video song song bị "database is locked".
+                    with s.no_autoflush:
+                        status = fn()
+                    v.status = status
+                    v.attempts, v.error = 0, None
+                    ok = True
+                except Exception as e:  # noqa: BLE001 - mọi lỗi của một bước đều ghi lại để thử lại sau
+                    v.attempts += 1
+                    v.error = f"{name}: {e}"[:1000]
+                    if v.attempts >= settings.max_attempts:
+                        v.status = VideoStatus.FAILED
+                    log_fn(f"{tag} lỗi ở bước {name} (lần {v.attempts}): {e}")
+                    ok = False
+                v.updated_at = datetime.now(timezone.utc)
+                s.add(v)
+                s.commit()
+                if ok or v.status == VideoStatus.FAILED:
+                    return ok
+                time.sleep(settings.retry_wait_s * v.attempts)
 
         if v.status in (VideoStatus.PLANNED, VideoStatus.LINK_READY):
             n = settings.ai_clips
@@ -212,6 +218,7 @@ def run_day(
     log_fn: Callable[[str], None] = print,
 ) -> dict[str, int]:
     """Làm mọi video chưa xong của ngày, song song `workers` video. Trả số video theo trạng thái."""
+    reset_video_block()  # mỗi lần chạy thử lại tạo video AI, phòng Muse đã mở lại
     with Session(engine) as s:
         q = select(Video.id).where(Video.status.in_(TODO))
         q = q.where(Video.id.in_(video_ids)) if video_ids else q.where(Video.run_date == run_date)

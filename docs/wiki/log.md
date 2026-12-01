@@ -6,6 +6,7 @@ updated: 2026-12-01
 
 # Nhật ký
 
+- 2026-12-01 — Chạy thử 5 video: thử lại ngay trong lần chạy khi một bước lỗi (`AFF_RETRY_WAIT_S`); bỏ clip AI cả lần chạy khi Muse chặn tạo video theo khu vực.
 - 2026-12-01 — Kiểm tra video trùng giữa các kênh (`ops/dedup.py`, `AFF_DEDUP_CHECK`, `videos.frame_hash`/`dup_of`, cảnh báo trên trang duyệt).
 - 2026-12-01 — Phụ đề từng từ kiểu karaoke (`AFF_WORD_SUBS`, `word_chunks`, màu `highlight` theo phong cách).
 - 2026-12-01 — Thư viện hook + chấm hook (`content/hooks.py`, `AFF_HOOK_VARIANTS`, `videos.hook_pattern`, báo cáo `--by hook`).

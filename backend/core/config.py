@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     # Sản xuất video (tuần 2)
     workers: int = 4  # số video làm song song (nên <= số tài khoản Muse đang chạy song song)
     max_attempts: int = 3  # lỗi quá số lần này ở một bước thì video chuyển failed
+    retry_wait_s: float = 10.0  # chờ (giây × số lần lỗi) trước khi thử lại một bước ngay trong lần chạy
     ai_clips: int = 2  # số clip AI mỗi video (0 = chỉ dùng ảnh thật chạy zoom/pan)
     clip_seconds: int = 5
     word_subs: bool = True  # phụ đề hiện từng cụm 1–3 từ, tô màu từ đang đọc

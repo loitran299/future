@@ -21,7 +21,7 @@ updated: 2026-12-01
 
 `queue_ready(engine, ngày, settings)` đưa mọi video `composed` đã có short link vào hàng chờ mà không gọi Muse; `import-links`, `night` và nút nhập link trên UI đều gọi hàm này.
 
-- Lỗi một bước: `attempts += 1`, ghi `error`; đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. `--retry-failed` đưa về bước dở dựa vào file đã có.
+- Lỗi một bước: `attempts += 1`, ghi `error`, rồi thử lại ngay trong cùng lần chạy (chờ `AFF_RETRY_WAIT_S` × số lần lỗi); đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. Lý do: Muse hay lỗi thoáng qua (vd `no_audio` khi tạo giọng, gặp ở lần chạy thử 01/12), trước đây video bị bỏ dở tới lần chạy sau. `--retry-failed` đưa video `failed` về bước dở dựa vào file đã có.
 - Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song. Mỗi bước chạy trong `no_autoflush` và chỉ commit sau khi xong, để không giữ khóa ghi SQLite suốt lúc chờ Muse (lỗi "database is locked" lần chạy thật đầu tiên 01/12).
 - File đã có thì không làm lại, nên chạy lại không tốn thêm lượt Muse.
 - Video `composed` mà chưa có short link: `aff import-links` rồi `aff make` lại.
@@ -37,6 +37,7 @@ updated: 2026-12-01
 - Tải tối đa 5 ảnh sản phẩm (cột ảnh của CSV: link http hoặc đường dẫn file trên máy). Không có ảnh → lỗi.
 - Giọng: cả hook + lines, kèm `voice_style` của kênh (hoặc `AFF_VOICE_STYLE`).
 - `AFF_AI_CLIPS` clip, mỗi clip lấy một ảnh thật làm `first_frame`. Muse chấm (ảnh thật vs khung giữa clip) từ 1–10; dưới `AFF_QC_MIN_SCORE` hoặc lỗi tạo clip thì bỏ clip, ghi lý do vào `media.json`.
+- Muse trả lỗi chặn tạo video theo tài khoản/khu vực ("not available ... country or region", gặp ngày 01/12) thì cả lần chạy bỏ clip AI, dùng ảnh thật zoom/pan, khỏi chờ vài phút mỗi clip. Mỗi lần `run_day` mới lại thử tạo video.
 
 ## Ghép (`compose/video.py`)
 - Dài = giọng + 0,8 giây. Xen kẽ clip AI và ảnh thật zoom/pan (2,5–4 giây/ảnh); khung không 9:16 đặt giữa nền mờ.
