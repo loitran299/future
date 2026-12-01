@@ -22,3 +22,4 @@ Các điều khoản nền tảng ở đây là hiểu biết chung, **chưa đ�
 
 ## Liên quan
 - [decisions](architecture/decisions.md) · [roadmap](roadmap.md) · [channels](business/channels.md)
+- [improvements](research/improvements.md) — đề xuất giảm rủi ro từ nghiên cứu 01/12

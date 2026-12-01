@@ -17,3 +17,4 @@ Ngách cụ thể cho 10 kênh đầu chưa chốt (Loi: "chưa có rule"). Đ�
 
 ## Liên quan
 - [goals](goals.md) · [content-rules](content-rules.md) · [risks](../risks.md)
+- [platform-rules](../research/platform-rules.md) — nhịp đăng và chỗ đặt link theo từng nền tảng (nghiên cứu 01/12, mâu thuẫn với 5–10 bài/kênh/ngày)
