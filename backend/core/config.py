@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     max_attempts: int = 3  # lỗi quá số lần này ở một bước thì video chuyển failed
     ai_clips: int = 2  # số clip AI mỗi video (0 = chỉ dùng ảnh thật chạy zoom/pan)
     clip_seconds: int = 5
+    hook_variants: int = 3  # số hook Muse viết rồi chấm chọn 1 (1 = không chấm)
     qc_min_score: int = 6  # điểm (1–10) tối thiểu để giữ clip AI khi so với ảnh thật
     voice_style: str = "giọng nữ trẻ, miền Nam, vui vẻ, nói nhanh như review TikTok"
     video_width: int = 1080

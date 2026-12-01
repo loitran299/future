@@ -2,7 +2,7 @@
 title: Module sản xuất video
 summary: Kịch bản (Muse JSON, 10 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA theo 5 phong cách hình (mỗi kênh một phong cách), runner chạy song song có retry; lệnh aff make.
 status: partial
-sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py, backend/compose/styles.py, backend/ops/qc.py]
+sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py, backend/compose/styles.py, backend/ops/qc.py, backend/content/hooks.py]
 updated: 2026-12-01
 ---
 
@@ -28,6 +28,7 @@ updated: 2026-12-01
 
 ## Kịch bản (`content/`)
 - 10 mẫu (`templates.py`): review, problem, reasons, tips, price, pov, faq, before, first, gift.
+- **Hook** (`content/hooks.py`): Muse viết `AFF_HOOK_VARIANTS` (3) hook theo 3 kiểu khác nhau trong 8 kiểu (câu hỏi, giá, nỗi đau, kết quả trước, sai lầm, nhiều người mua, POV, mẹo), xoay vòng theo id video; một lần gọi nữa chấm 0–100 (tò mò 40, đúng sản phẩm 25, ngắn 20, không lừa dối 15), giữ hook cao nhất. Lưu `script.json` (`hook_alternatives`, `hook_scores`) và `videos.hook_pattern`; xem kiểu nào ra đơn bằng `aff report --by hook`.
 - **Video nhiều sản phẩm** (`videos.kind = multi`, sản phẩm thêm ở `video_item`): mẫu riêng `topn` (3 món trở lên) hoặc `compare` (2 món); prompt liệt kê "Món 1..N", mỗi món 1 câu, tối đa `MULTI_MAX_WORDS` (95) từ. Ảnh xen kẽ từng món (`_image_urls`), giá hiện "N món chỉ từ Xđ", `comment.txt` liệt kê từng món kèm link; chỉ vào hàng chờ khi đủ link mọi món (`item_links`). Chọn mẫu ít dùng nhất trong 30 video gần nhất của kênh.
 - Prompt chỉ đưa dữ liệu thật (tên, giá, ngành, đã bán, rating), cấm bịa thông số/khuyến mãi ([content-rules](../business/content-rules.md)).
 - JSON: hook, lines (cắt nếu tổng > 70 từ), caption, hashtags (luôn có `#shopee`), comment, scene_prompts (tiếng Anh, giữ nguyên sản phẩm).

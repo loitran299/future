@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> None:
     ic.add_argument("file", type=Path)
     rp = sub.add_parser("report", help="Báo cáo hoa hồng theo kênh/mẫu/ngành/sản phẩm/video")
     rp.add_argument("--days", type=int, default=30, help="số ngày gần nhất (0 = từ trước tới nay)")
-    rp.add_argument("--by", choices=["channel", "template", "category", "product", "video"], default="channel")
+    rp.add_argument("--by", choices=["channel", "template", "hook", "category", "product", "video"], default="channel")
     rp.add_argument("--top", type=int, default=15)
     rp.add_argument("--telegram", action="store_true", help="gửi thêm qua Telegram (cần AFF_TELEGRAM_BOT_TOKEN, AFF_TELEGRAM_CHAT_ID)")
 

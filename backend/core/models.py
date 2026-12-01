@@ -74,6 +74,7 @@ class Video(SQLModel, table=True):
     status: VideoStatus = VideoStatus.PLANNED
     kind: str = "single"  # single | multi (top N / so sánh: thêm sản phẩm ở bảng video_item)
     template: str = ""  # mẫu kịch bản
+    hook_pattern: str = ""  # kiểu hook đã chọn (backend/content/hooks.py)
     attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
     reject_reason: str = ""

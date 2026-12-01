@@ -143,7 +143,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
 
         if v.status in (VideoStatus.PLANNED, VideoStatus.LINK_READY):
             n = settings.ai_clips
-            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1)), VideoStatus.SCRIPTED)[1]):
+            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1), settings.hook_variants), VideoStatus.SCRIPTED)[1]):
                 return v.status
             log_fn(f"{tag} xong kịch bản ({v.template})")
 

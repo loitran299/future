@@ -12,7 +12,7 @@ Làm hằng tuần (hoặc hằng ngày khi có đơn):
 
 1. Tải báo cáo đơn hàng (CSV) trên trang Shopee Affiliate (Open API khi có).
 2. Nhập: `aff import-commissions <file>` hoặc trang **Báo cáo hoa hồng** (`aff serve`, mở `/report`, mục "Nhập báo cáo đơn hàng").
-3. Xem: `aff report [--days 30] [--by channel|template|category|product|video]` hoặc trên trang `/report`.
+3. Xem: `aff report [--days 30] [--by channel|template|hook|category|product|video]` hoặc trên trang `/report`.
 4. Gửi tóm tắt: `aff report --telegram` (cần `AFF_TELEGRAM_BOT_TOKEN`, `AFF_TELEGRAM_CHAT_ID` trong `.env` trên máy).
 
 ## Nhập (`import_commissions`)
