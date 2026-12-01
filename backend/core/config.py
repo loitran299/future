@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
     music_volume: float = 0.12
 
+    # Đối soát (tuần 4)
+    feedback_weight: float = 1.0  # điểm cộng cho mỗi nghìn đồng hoa hồng thật của sản phẩm
+    winner_reuse_days: int = 3  # sản phẩm đã ra đơn được làm video mới sau chừng này ngày (thay vì reuse_after_days)
+    telegram_bot_token: str = ""  # để trống = không gửi Telegram
+    telegram_chat_id: str = ""
+
     @property
     def db_url(self) -> str:
         return self.database_url or f"sqlite:///{self.data_dir / 'affiliate.db'}"

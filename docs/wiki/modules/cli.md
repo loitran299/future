@@ -1,6 +1,6 @@
 ---
 title: CLI aff và API
-summary: Lệnh aff (init-db, import-products, products, channel-add, channels, plan-day, import-links, make, night, videos, muse-probe, muse-usage, serve), chạy đêm bằng Task Scheduler, và các endpoint FastAPI.
+summary: Lệnh aff (init-db, import-products, products, channel-add, channels, plan-day, import-links, make, night, videos, import-commissions, report, muse-probe, muse-usage, serve), chạy đêm bằng Task Scheduler, và các endpoint FastAPI.
 status: partial
 sources: [backend/cli.py, backend/app/main.py, backend/core/config.py, pyproject.toml, .env.example, scripts/night.ps1]
 updated: 2026-12-01
@@ -49,12 +49,14 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `make [--date] [--limit] [--video] [--workers] [--retry-failed]` | Làm video ([production](production.md)) |
 | `night [--date] [--workers] [--no-plan]` | Chạy đêm: plan-day + make + hàng chờ |
 | `videos [--date]` | Trạng thái video của ngày |
+| `import-commissions FILE` | Nhập báo cáo đơn hàng, khớp subid, cập nhật điểm sản phẩm ([reconcile](../workflows/reconcile.md)) |
+| `report [--days] [--by] [--top] [--telegram]` | Báo cáo hoa hồng; gửi Telegram nếu cấu hình |
 | `muse-probe --kind chat/image/video/speech --count N [--image]` | Đo quota Muse ([muse-client](muse-client.md)) |
 | `muse-usage [--days]` | Thống kê lượt gọi Muse |
 | `serve` | UI duyệt/đăng + API ở `AFF_HOST:AFF_PORT` (mặc định 127.0.0.1:8100) |
 
 ## API
-Đọc: `GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`. UI duyệt/đăng: `GET /` và `/api/...`, xem [review-and-post](../workflows/review-and-post.md).
+Đọc: `GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`. UI duyệt/đăng: `GET /` và `/api/...`, xem [review-and-post](../workflows/review-and-post.md). Báo cáo: `GET /report`, `GET /api/report?days=&by=`, `POST /api/commissions` (`{"csv": "..."}`), xem [reconcile](../workflows/reconcile.md).
 
 ## Liên quan
 - [overview](../architecture/overview.md) · [daily-run](../workflows/daily-run.md) · [tests](tests.md)

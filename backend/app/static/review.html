@@ -14,6 +14,7 @@
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   input, select, button, textarea { font:inherit; color:inherit; }
   input, select { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  a { color:inherit; text-decoration:none; }
   button { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
   button:hover { border-color:var(--muted); }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -52,6 +53,7 @@
     <input type="date" id="day">
     <select id="channel"><option value="">Mọi kênh</option></select>
     <button id="reload">Tải lại</button>
+    <a href="/report"><button>Báo cáo hoa hồng</button></a>
     <span class="meta" id="counts"></span>
   </div>
   <div class="tabs" id="tabs"></div>
