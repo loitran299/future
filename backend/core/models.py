@@ -1,6 +1,6 @@
 """Bảng dữ liệu (docs/wiki/architecture/data-model.md).
 
-Bảng `commissions` sẽ thêm ở tuần 4 khi làm đối soát.
+Bảng `commissions` nhập từ báo cáo hoa hồng Shopee (tuần 4).
 """
 
 from datetime import date, datetime, timezone
@@ -43,6 +43,8 @@ class Product(SQLModel, table=True):
     source: str = "csv"
     score: float = 0.0
     last_used_on: date | None = None
+    orders: int = 0  # số đơn có tính hoa hồng (không tính đơn huỷ), cập nhật khi đối soát
+    commission_earned_vnd: int = 0  # tổng hoa hồng các đơn đó
     imported_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 
@@ -95,6 +97,33 @@ class Post(SQLModel, table=True):
     posted_at: datetime = Field(default_factory=_now, index=True)
     comment_pinned: bool = False  # đã dán và ghim comment link dưới bài chưa
     created_at: datetime = Field(default_factory=_now)
+
+
+class CommissionStatus(StrEnum):
+    PENDING = "pending"  # đang chờ xác nhận
+    COMPLETED = "completed"  # đơn hoàn thành, hoa hồng đã xác nhận
+    CANCELLED = "cancelled"  # huỷ/hoàn/chưa thanh toán: không tính tiền
+
+
+class Commission(SQLModel, table=True):
+    """Một dòng sản phẩm trong báo cáo đơn hàng Shopee Affiliate. Nhập lại thì cập nhật."""
+
+    __table_args__ = (UniqueConstraint("order_id", "item_key"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    order_id: str = Field(index=True)
+    item_key: str = ""  # item id (+ model id) để phân biệt nhiều sản phẩm trong một đơn
+    item_name: str = ""
+    subid: str = Field(default="", index=True)  # subid của mình tìm thấy trong các cột Sub_id; trống nếu không khớp
+    video_id: int | None = Field(default=None, foreign_key="video.id", index=True)
+    channel_code: str = ""
+    status: CommissionStatus = CommissionStatus.PENDING
+    status_raw: str = ""
+    order_value_vnd: int = 0
+    commission_vnd: int = 0
+    ordered_at: datetime | None = None
+    imported_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
 
 
 class MuseUsage(SQLModel, table=True):

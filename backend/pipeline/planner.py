@@ -35,6 +35,7 @@ def _matches(niche: str, category: str) -> bool:
 def plan_day(session: Session, run_date: date, settings: Settings) -> DayPlan:
     channels = session.exec(select(Channel).where(Channel.enabled == True).order_by(Channel.id)).all()  # noqa: E712
     cutoff = run_date - timedelta(days=settings.reuse_after_days)
+    winner_cutoff = run_date - timedelta(days=min(settings.winner_reuse_days, settings.reuse_after_days))
     products = session.exec(select(Product).where(Product.score > 0).order_by(Product.score.desc(), Product.id)).all()
 
     used_today = set(session.exec(select(Video.product_id).where(Video.run_date == run_date)).all())
@@ -50,8 +51,10 @@ def plan_day(session: Session, run_date: date, settings: Settings) -> DayPlan:
                 break
             if p.id in used_today or not _matches(ch.niche, p.category):
                 continue
-            if p.last_used_on and p.last_used_on > cutoff and p.last_used_on != run_date:
-                continue
+            if p.last_used_on and p.last_used_on != run_date:
+                # sản phẩm đã ra đơn được làm lại sớm hơn (biến thể mới cho kênh khác/mẫu khác)
+                if p.last_used_on > (winner_cutoff if p.orders > 0 else cutoff):
+                    continue
             video = Video(product_id=p.id, channel_id=ch.id, run_date=run_date)
             session.add(video)
             session.flush()

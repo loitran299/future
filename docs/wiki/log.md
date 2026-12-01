@@ -6,6 +6,7 @@ updated: 2026-12-01
 
 # Nhật ký
 
+- 2026-12-01 — Tuần 4: bảng `commission`, cột `products.orders`/`commission_earned_vnd`; `backend/reconcile` (nhập báo cáo, báo cáo, Telegram), trang `/report`, lệnh `import-commissions`, `report`; điểm phản hồi + planner làm lại sản phẩm ra đơn sau 3 ngày (D12). reconcile sang `done`.
 - 2026-12-01 — Tuần 3: bảng `posts`, cột `videos.reject_reason`; UI duyệt/đăng (`aff serve`, `backend/review`), nhập short link trên UI; `queue_ready`; lệnh `aff night` + `scripts/night.ps1`. review-and-post sang `done`.
 - 2026-12-01 — Chạy thật lần đầu: sửa lỗi "database is locked" khi làm video song song (production); cột ảnh CSV nhận đường dẫn file trên máy (sourcing, production).
 - 2026-11-30 — Tuần 2: thêm production (kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`, `aff videos`), migration thêm cột SQLite, D10–D11; quota Muse không còn là điều kiện qua tuần 1.

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo hoa hồng</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#ee4d2d; --ok:#1f8a4c; --warn:#b26a00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#20201e; --ink:#ececea; --muted:#a3a39d; --line:#34342f; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 16px; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select, button, textarea { font:inherit; color:inherit; }
+  input, select { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  a { color:inherit; text-decoration:none; }
+  button { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:var(--muted); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.okb { background:var(--ok); border-color:var(--ok); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .tab { border-radius:999px; padding:4px 12px; }
+  .tab.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  main { padding:16px; max-width:1400px; margin:0 auto; }
+  .links { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:16px; }
+  .links summary { cursor:pointer; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card video, .card .novideo { width:100%; aspect-ratio:9/16; max-height:460px; background:#000; display:block; object-fit:contain; }
+  .novideo { display:flex !important; align-items:center; justify-content:center; color:#aaa; font-size:13px; }
+  .body { padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .name { font-weight:600; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); }
+  .pill.queued { color:var(--warn); border-color:var(--warn); }
+  .pill.approved { color:var(--ok); border-color:var(--ok); }
+  .pill.posted { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .pill.rejected, .pill.failed { color:var(--bad); border-color:var(--bad); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  .row input { flex:1; min-width:0; }
+  .err { color:var(--bad); font-size:13px; word-break:break-word; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:8px 14px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+<style>
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .kpi b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; white-space:normal; }
+  th { font-size:13px; color:var(--muted); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Báo cáo hoa hồng</h1>
+  <div class="bar">
+    <select id="days"><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="90">90 ngày</option><option value="0">Tất cả</option></select>
+    <select id="by">
+      <option value="channel">Theo kênh</option><option value="template">Theo mẫu kịch bản</option>
+      <option value="category">Theo ngành</option><option value="product">Theo sản phẩm</option><option value="video">Video có đơn</option>
+    </select>
+    <a href="/"><button>Về trang duyệt</button></a>
+  </div>
+</header>
+<main>
+  <details class="links">
+    <summary>Nhập báo cáo đơn hàng</summary>
+    <p class="meta">Tải báo cáo đơn hàng (CSV) trên trang Shopee Affiliate rồi chọn file. Nhập lại file mới hơn chỉ cập nhật trạng thái đơn, không tính trùng.</p>
+    <div class="bar"><input type="file" id="file" accept=".csv,text/csv"><button class="primary" id="upload">Nhập báo cáo</button></div>
+  </details>
+  <div class="kpis" id="kpis"></div>
+  <div class="tablewrap"><table><thead><tr><th>Nhóm</th><th>Hoa hồng</th><th>Đã xác nhận</th><th>Đơn</th><th>Video đã đăng</th><th>Hoa hồng / video</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function vnd(n) { return (n || 0).toLocaleString("vi-VN") + "đ"; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ("Lỗi " + r.status));
+  return j;
+}
+async function load() {
+  const d = await api(`/api/report?days=${$("days").value}&by=${$("by").value}`);
+  const t = d.totals;
+  $("kpis").innerHTML = [
+    ["Hoa hồng (không tính đơn huỷ)", vnd(t.commission_vnd)], ["Đã xác nhận", vnd(t.confirmed_vnd)], ["Đang chờ", vnd(t.pending_vnd)],
+    ["Số đơn", t.orders], ["Đơn huỷ", t.cancelled], ["Không khớp subid", vnd(t.unmatched_vnd)],
+  ].map(([k, v]) => `<div class="kpi"><span class="meta">${k}</span><b>${v}</b></div>`).join("");
+  $("rows").innerHTML = d.rows.length ? d.rows.map((r) => `<tr><td>${esc(r.key)}</td><td>${vnd(r.commission_vnd)}</td><td>${vnd(r.confirmed_vnd)}</td><td>${r.orders}</td><td>${r.posted}</td><td>${r.posted ? vnd(r.per_posted_vnd) : ""}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">Chưa có dữ liệu. Nhập báo cáo đơn hàng ở trên.</td></tr>`;
+}
+$("days").addEventListener("change", () => load().catch((e) => toast(e.message)));
+$("by").addEventListener("change", () => load().catch((e) => toast(e.message)));
+$("upload").addEventListener("click", async () => {
+  const f = $("file").files[0];
+  if (!f) return toast("Chọn file CSV báo cáo trước");
+  try {
+    const r = await api("/api/commissions", { csv: await f.text() });
+    toast(`Đọc ${r.rows} dòng, ${r.matched} dòng khớp subid` + (r.unmatched_subids.length ? `, ${r.unmatched_subids.length} subid lạ` : ""));
+    await load();
+  } catch (e) { toast(e.message); }
+});
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

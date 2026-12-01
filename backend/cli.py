@@ -137,6 +137,14 @@ def main(argv: list[str] | None = None) -> None:
     vl = sub.add_parser("videos", help="Liệt kê video của ngày và trạng thái")
     vl.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
 
+    ic = sub.add_parser("import-commissions", help="Nhập báo cáo đơn hàng/hoa hồng (CSV từ Shopee Affiliate), khớp subid, cập nhật điểm sản phẩm")
+    ic.add_argument("file", type=Path)
+    rp = sub.add_parser("report", help="Báo cáo hoa hồng theo kênh/mẫu/ngành/sản phẩm/video")
+    rp.add_argument("--days", type=int, default=30, help="số ngày gần nhất (0 = từ trước tới nay)")
+    rp.add_argument("--by", choices=["channel", "template", "category", "product", "video"], default="channel")
+    rp.add_argument("--top", type=int, default=15)
+    rp.add_argument("--telegram", action="store_true", help="gửi thêm qua Telegram (cần AFF_TELEGRAM_BOT_TOKEN, AFF_TELEGRAM_CHAT_ID)")
+
     mp = sub.add_parser("muse-probe", help="Đo %% quota Muse mỗi lần gọi (cần muse-bridge đang chạy trên máy này)")
     mp.add_argument("--kind", choices=list(PROBE_PROMPTS), default="video")
     mp.add_argument("--count", type=int, default=3)
@@ -281,6 +289,40 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"v{v.id:<5} {ch.code:10} {v.status:12} {v.template:8} {'link' if ln.short_link else '----'}  {pr.name[:40]}{err}")
         if not rows:
             print(f"Chưa có video nào ngày {day}. Chạy aff plan-day trước.")
+
+    elif args.cmd == "import-commissions":
+        from sqlmodel import Session
+
+        from backend.reconcile.importer import import_commissions
+        from backend.reconcile.report import apply_feedback
+
+        with Session(_engine()) as ses:
+            try:
+                res = import_commissions(ses, args.file.read_text(encoding="utf-8-sig"))
+            except ValueError as e:
+                sys.exit(str(e))
+            winners = apply_feedback(ses, s)
+        print(f"Đọc {res.rows} dòng: thêm {res.added}, cập nhật {res.updated}; {res.matched} dòng khớp subid của hệ thống.")
+        if res.unmatched_subids:
+            print(f"Subid không có trong DB ({len(res.unmatched_subids)}): {', '.join(res.unmatched_subids[:10])}")
+        print(f"{winners} sản phẩm có đơn; đã cập nhật điểm sản phẩm. Xem: aff report")
+
+    elif args.cmd == "report":
+        from sqlmodel import Session
+
+        from backend.reconcile.report import text_report
+
+        since = date.today() - timedelta(days=args.days) if args.days > 0 else None
+        with Session(_engine()) as ses:
+            text = text_report(ses, since, args.by, args.top)
+        print(text)
+        if args.telegram:
+            if not (s.telegram_bot_token and s.telegram_chat_id):
+                sys.exit("Chưa cấu hình AFF_TELEGRAM_BOT_TOKEN và AFF_TELEGRAM_CHAT_ID trong .env.")
+            from backend.reconcile.notify import send_telegram
+
+            send_telegram(s.telegram_bot_token, s.telegram_chat_id, text)
+            print("Đã gửi Telegram.")
 
     elif args.cmd == "muse-probe":
         from backend.providers.base import I2VRequest

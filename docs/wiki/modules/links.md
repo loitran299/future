@@ -1,9 +1,9 @@
 ---
 title: Module links và planner
-summary: plan_day chọn sản phẩm cho từng kênh (đúng ngách, không lặp trong ngày, không dùng lại trong 14 ngày), tạo subid; xuất file cần tạo short link, nhập lại short link, xuất links_<ngày>.csv.
+summary: plan_day chọn sản phẩm cho từng kênh (đúng ngách, không lặp trong ngày, không dùng lại trong 14 ngày, sản phẩm đã ra đơn thì 3 ngày), tạo subid; xuất file cần tạo short link, nhập lại short link, xuất links_<ngày>.csv.
 status: partial
 sources: [backend/pipeline/planner.py, backend/links/subid.py, backend/links/files.py]
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Module links và planner
@@ -11,7 +11,7 @@ updated: 2026-11-30
 ## `plan_day(session, run_date, settings)`
 - Mỗi kênh đang bật nhận tới `daily_quota` video; chạy lại trong ngày chỉ bù phần thiếu.
 - Kênh có `niche` chỉ nhận sản phẩm có `category` chứa niche (không phân biệt hoa thường).
-- Một sản phẩm chỉ cho một kênh mỗi ngày; không dùng lại trong `AFF_REUSE_AFTER_DAYS` (14) ngày.
+- Một sản phẩm chỉ cho một kênh mỗi ngày; không dùng lại trong `AFF_REUSE_AFTER_DAYS` (14) ngày; sản phẩm đã ra đơn (`products.orders > 0`) được làm lại sau `AFF_WINNER_REUSE_DAYS` (3) ngày ([reconcile](../workflows/reconcile.md)).
 - Trả `DayPlan` (số video mới theo kênh, số còn thiếu vì hết sản phẩm phù hợp).
 
 ## subid

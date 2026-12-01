@@ -1,7 +1,7 @@
 ---
 title: Quyết định kiến trúc
-summary: D1–D9 đã chốt ngày 30/11/2026 và lý do; đọc trước khi đề xuất đổi hướng.
-updated: 2026-11-30
+summary: D1–D12 đã chốt (30/11–1/12/2026) và lý do; đọc trước khi đề xuất đổi hướng.
+updated: 2026-12-01
 ---
 
 # Quyết định kiến trúc
@@ -19,6 +19,7 @@ updated: 2026-11-30
 | D9 | Có giọng đọc; thử giọng Muse tiếng Việt trước, có TTS dự phòng | Loi chọn có giọng đọc |
 | D10 | Quota Muse không là ràng buộc sản lượng; không có điều kiện đo quota | Loi (30/11): hết quota thì thêm tài khoản vào muse-bridge |
 | D11 | Migration SQLite tối giản: `init_db` chỉ thêm cột mới có mặc định | Chưa cần Alembic; đổi cấu trúc lớn thì chuyển sang Alembic |
+| D12 | Điểm sản phẩm = điểm dữ liệu + trọng số × hoa hồng thật; sản phẩm ra đơn được làm biến thể mới sau 3 ngày | Vòng phản hồi đơn giản, giải thích được; chưa đủ đơn để học theo ngành/mẫu (1/12) |
 
 ## Câu hỏi còn mở
 - Giọng Muse tiếng Việt có đủ tốt không (tuần 2).

@@ -8,7 +8,7 @@ updated: 2026-12-01
 
 Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
 
-Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ), chạy đêm (`aff night`), UI duyệt/đăng. Chưa có: đối soát.
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ), chạy đêm (`aff night`), UI duyệt/đăng, đối soát hoa hồng + báo cáo + Telegram. Chưa có: Open API Shopee, đăng tự động qua API chính thức.
 
 ## Nghiệp vụ
 - [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
@@ -18,7 +18,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 
 ## Kiến trúc
 - [overview](architecture/overview.md) — sơ đồ khối, module, luồng dữ liệu. `partial`
-- [decisions](architecture/decisions.md) — quyết định D1–D9 và lý do.
+- [decisions](architecture/decisions.md) — quyết định D1–D12 và lý do.
 - [data-model](architecture/data-model.md) — các bảng SQLite và thư mục output. `partial`
 - [muse-bridge](architecture/muse-bridge.md) — cách gọi muse-bridge, quota, giới hạn.
 
@@ -33,7 +33,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 ## Luồng việc
 - [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (đã có code cả 6 bước). `partial`
 - [review-and-post](workflows/review-and-post.md) — UI duyệt/đăng mỗi sáng: duyệt, bỏ có lý do, tải video, dán URL bài, ghim comment. `done`
-- [reconcile](workflows/reconcile.md) — đối soát hoa hồng theo subid, vòng phản hồi. `planned`
+- [reconcile](workflows/reconcile.md) — nhập báo cáo đơn hàng, khớp subid, báo cáo theo kênh/mẫu/ngành, điểm phản hồi, Telegram. `done`
 
 ## Khác
 - [roadmap](roadmap.md) — lộ trình 4 tuần (1–28/12/2026) và điều kiện qua mỗi tuần.

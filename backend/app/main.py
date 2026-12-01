@@ -4,7 +4,7 @@ Chạy bằng `aff serve`, mở http://127.0.0.1:8100 trên máy chạy hệ th�
 """
 
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException
@@ -16,6 +16,8 @@ from backend.core.db import init_db, make_engine
 from backend.core.models import AffiliateLink, Channel, Product, Video
 from backend.links.files import export_daily_links, export_to_convert, import_short_links
 from backend.pipeline.runner import queue_ready
+from backend.reconcile.importer import import_commissions
+from backend.reconcile.report import GROUPS, apply_feedback, breakdown, totals
 from backend.review import service
 from backend.review.service import REJECT_REASONS, ReviewError
 
@@ -44,6 +46,11 @@ def _do(fn):
 @app.get("/", response_class=HTMLResponse)
 def review_page() -> str:
     return (STATIC / "review.html").read_text(encoding="utf-8")
+
+
+@app.get("/report", response_class=HTMLResponse)
+def report_page() -> str:
+    return (STATIC / "report.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")
@@ -140,3 +147,27 @@ def upload_links(run_date: date, csv: str = Body(embed=True)) -> dict:
             raise HTTPException(400, str(e)) from e
         export_daily_links(s, run_date, settings.output_dir / f"{run_date:%Y-%m-%d}")
     return {"updated": n, "missing": missing, "queued": queue_ready(engine, run_date, settings)}
+
+
+# ---- Đối soát hoa hồng ----
+
+@app.get("/api/report")
+def report(days: int = 30, by: str = "channel") -> dict:
+    if by not in GROUPS:
+        raise HTTPException(400, f"by phải là một trong: {', '.join(GROUPS)}")
+    since = date.today() - timedelta(days=days) if days > 0 else None
+    with Session(engine) as s:
+        return {"since": since.isoformat() if since else None, "by": by, "totals": totals(s, since), "rows": breakdown(s, by, since)}
+
+
+@app.post("/api/commissions")
+def upload_commissions(csv: str = Body(embed=True)) -> dict:
+    """Nhập CSV báo cáo đơn hàng/hoa hồng, khớp subid, cập nhật điểm sản phẩm."""
+    with Session(engine) as s:
+        try:
+            res = import_commissions(s, csv)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        winners = apply_feedback(s, get_settings())
+    return {"rows": res.rows, "added": res.added, "updated": res.updated, "matched": res.matched,
+            "unmatched_subids": res.unmatched_subids, "products_with_orders": winners}

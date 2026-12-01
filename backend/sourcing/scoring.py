@@ -1,7 +1,8 @@
 """Chấm điểm sản phẩm và lưu vào DB.
 
 Điểm = hoa hồng ước tính mỗi đơn (nghìn đồng) × độ bán chạy × hệ số rating.
-Đây là công thức khởi đầu; tuần 4 sẽ cộng thêm điểm từ đối soát hoa hồng thật.
+Cộng thêm điểm từ đối soát: `AFF_FEEDBACK_WEIGHT` × hoa hồng thật đã kiếm (nghìn đồng),
+nên sản phẩm đã ra đơn được ưu tiên (xem backend/reconcile/report.py).
 """
 
 import math
@@ -21,6 +22,14 @@ def score_product(price_vnd: int, commission_rate: float, sold: int, rating: flo
     demand = 1 + math.log10(sold + 1)
     rating_factor = rating / 5 if rating > 0 else 0.8  # chưa có rating: phạt nhẹ
     return round(commission_k * demand * rating_factor, 3)
+
+
+def product_score(p: Product, settings: Settings) -> float:
+    """Điểm cuối cùng: điểm từ dữ liệu sản phẩm + thưởng theo hoa hồng thật (nếu sản phẩm còn hợp lệ)."""
+    base = score_product(p.price_vnd, p.commission_rate, p.sold, p.rating, settings)
+    if base <= 0:
+        return 0.0
+    return round(base + settings.feedback_weight * p.commission_earned_vnd / 1000, 3)
 
 
 def upsert_products(session: Session, rows: list[ProductRow], settings: Settings, source: str = "csv") -> tuple[int, int]:
@@ -43,7 +52,7 @@ def upsert_products(session: Session, rows: list[ProductRow], settings: Settings
         p.category = r.category or p.category
         if r.image_urls:
             p.image_urls = "\n".join(r.image_urls)
-        p.score = score_product(p.price_vnd, p.commission_rate, p.sold, p.rating, settings)
+        p.score = product_score(p, settings)
         p.updated_at = now
         session.add(p)
     session.commit()
