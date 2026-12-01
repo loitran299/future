@@ -55,7 +55,7 @@ class Channel(SQLModel, table=True):
     platform: str  # shopee_video | tiktok | facebook | youtube | threads | ...
     name: str = ""
     niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
-    daily_quota: int = 5  # số bài tối đa mỗi ngày
+    daily_quota: int = 2  # số bài tối đa mỗi ngày (Loi 01/12: 1–2 bài/kênh/ngày)
     post_hours: str = ""  # giờ đăng của kênh, vd "11:30,19:00,21:00"; trống = giờ vàng mặc định của nền tảng
     started_on: date | None = None  # ngày kênh bắt đầu đăng; trống = ngày thêm kênh. Dùng để giới hạn bài khi nuôi kênh
     video_style: str = ""  # phong cách hình (backend/compose/styles.py); trống = tự chọn theo mã kênh

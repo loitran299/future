@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     music_volume: float = 0.12
 
     # Video nhiều sản phẩm (top N / so sánh)
-    multi_every: int = 4  # cứ video thứ N của kênh trong ngày là video nhiều sản phẩm; 0 = tắt
+    multi_every: int = 4  # cứ video thứ N của kênh (đếm mọi ngày) là video nhiều sản phẩm; 0 = tắt
     multi_count: int = 3  # số sản phẩm trong video nhiều sản phẩm (2 = so sánh, 3 = top 3)
 
     # Đăng bài

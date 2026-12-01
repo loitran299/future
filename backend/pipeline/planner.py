@@ -5,7 +5,7 @@ Quy tắc (docs/wiki/workflows/daily-run.md bước 1–2):
 - kênh có `niche` chỉ nhận sản phẩm có `category` chứa niche (không phân biệt hoa thường);
 - không lặp sản phẩm giữa các kênh trong cùng ngày, và bỏ sản phẩm đã dùng trong `reuse_after_days` ngày;
 - sản phẩm điểm 0 (ngoài khoảng giá) bị bỏ;
-- cứ video thứ `multi_every` của kênh là video nhiều sản phẩm: thêm `multi_count - 1` sản phẩm
+- cứ video thứ `multi_every` của kênh (đếm mọi ngày, vì mỗi kênh chỉ 1–2 bài/ngày) là video nhiều sản phẩm: thêm `multi_count - 1` sản phẩm
   cùng ngành với sản phẩm chính (bảng `video_item`); không đủ sản phẩm thì làm video thường.
 """
 
@@ -68,13 +68,14 @@ def plan_day(session: Session, run_date: date, settings: Settings) -> DayPlan:
         have = len(session.exec(select(Video.id).where(Video.run_date == run_date, Video.channel_id == ch.id)).all())
         need = max(effective_quota(ch, run_date, settings) - have, 0)
         made = 0
+        total_before = len(session.exec(select(Video.id).where(Video.channel_id == ch.id)).all())
         for p in products:
             if made >= need:
                 break
             if not usable(p, ch):
                 continue
             extras: list[Product] = []
-            nth = have + made + 1  # video thứ mấy của kênh trong ngày
+            nth = total_before + made + 1  # video thứ mấy của kênh từ trước tới nay
             if settings.multi_every > 0 and settings.multi_count > 1 and nth % settings.multi_every == 0:
                 cat = p.category.strip().lower()
                 for q in products:
