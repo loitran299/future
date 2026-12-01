@@ -18,7 +18,7 @@ aff -h                    # các lệnh: import-products, channel-add, plan-day,
 
 ## Cấu trúc
 
-`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/review` duyệt/đăng · `backend/reconcile` đối soát · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI + UI (`static/review.html`) · `scripts/` chạy đêm Windows · `backend/cli.py` · `tests/`.
+`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/review` duyệt/đăng · `backend/reconcile` đối soát · `backend/channels` bộ dựng kênh · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI + UI (`static/review.html`) · `scripts/` chạy đêm Windows · `backend/cli.py` · `tests/`.
 
 ## Repo liên quan
 

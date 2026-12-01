@@ -44,6 +44,7 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `products [--top N]` | Sản phẩm điểm cao nhất |
 | `channel-add CODE PLATFORM [--niche] [--quota] [--hours "11:30,19:00"] [--started-on YYYY-MM-DD] [--style classic/boxed/clean/pop/news] [--voice "..."] [--disable]` | Thêm/sửa kênh |
 | `channels` | Liệt kê kênh |
+| `channel-kit CODE [--no-images]` | Bộ dựng kênh mới ([channel-setup](../workflows/channel-setup.md)) |
 | `plan-day [--date]` | Lên kế hoạch ngày + xuất file link ([links](links.md)) |
 | `import-links FILE [--date]` | Nhập short link, đưa video đã ghép vào hàng chờ |
 | `make [--date] [--limit] [--video] [--workers] [--retry-failed]` | Làm video ([production](production.md)) |

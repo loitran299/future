@@ -2,7 +2,7 @@
 title: Test
 summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, sản xuất video, duyệt/đăng, chạy đêm, đối soát, CLI đầu-cuối, API, link wiki.
 status: done
-sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_wiki_links.py]
+sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_channel_kit.py, tests/test_wiki_links.py]
 updated: 2026-12-01
 ---
 
@@ -21,6 +21,7 @@ updated: 2026-12-01
 | `test_platforms.py` | cắt caption/hashtag, parse giờ, rải giờ đăng, prompt + CTA theo nền tảng, hàng chờ gán giờ |
 | `test_styles.py` | chọn phong cách theo kênh, phụ đề/tiêu đề hook theo phong cách, đủ 10 mẫu, ghép video ảnh lia |
 | `test_multi.py` | planner gộp sản phẩm cùng ngành (hoặc rơi về video thường), file link nhiều dòng chung subid, nhập theo product_url, hàng chờ cần đủ link, prompt/ảnh/giá |
+| `test_channel_kit.py` | bộ dựng kênh: prompt theo nền tảng, cắt bio, ảnh lỗi bỏ qua, kit.md |
 | `test_cli.py` | luồng CLI import → channel → plan → import-links; API `/health` |
 | `test_wiki_links.py` | link wiki không gãy, trang nào cũng có trong index và có summary |
 

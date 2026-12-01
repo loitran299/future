@@ -33,6 +33,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 
 ## Luồng việc
 - [daily-run](workflows/daily-run.md) — luồng chạy đêm 6 bước của máy (đã có code cả 6 bước). `partial`
+- [channel-setup](workflows/channel-setup.md) — dựng kênh mới: tên, bio, ảnh, checklist nuôi 14 ngày (`aff channel-kit`). `done`
 - [review-and-post](workflows/review-and-post.md) — UI duyệt/đăng mỗi sáng: duyệt, bỏ có lý do, tải video, dán URL bài, ghim comment. `done`
 - [reconcile](workflows/reconcile.md) — nhập báo cáo đơn hàng, khớp subid, báo cáo theo kênh/mẫu/ngành, điểm phản hồi, Telegram. `done`
 

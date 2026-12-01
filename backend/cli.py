@@ -121,6 +121,9 @@ def main(argv: list[str] | None = None) -> None:
     ca.add_argument("--voice", default=None, help="giọng đọc riêng của kênh, vd \"giọng nam trầm, miền Bắc\"")
     ca.add_argument("--disable", action="store_true")
     sub.add_parser("channels", help="Liệt kê kênh")
+    ck = sub.add_parser("channel-kit", help="Soạn bộ dựng kênh mới: tên, bio, ảnh đại diện, ảnh bìa, kế hoạch nuôi 14 ngày (cần muse-bridge)")
+    ck.add_argument("code", help="mã kênh đã thêm bằng channel-add")
+    ck.add_argument("--no-images", action="store_true", help="không tạo ảnh đại diện/ảnh bìa")
 
     pd = sub.add_parser("plan-day", help="Chọn sản phẩm cho từng kênh, tạo subid, xuất file link")
     pd.add_argument("--date", help="YYYY-MM-DD, mặc định hôm nay")
@@ -223,6 +226,25 @@ def main(argv: list[str] | None = None) -> None:
             for ch in ses.exec(select(Channel).order_by(Channel.code)):
                 hours = ",".join(channel_hours(ch))
                 print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  giờ {hours}  hình {style_for(ch.video_style, ch.code).key}  {ch.name}")
+
+    elif args.cmd == "channel-kit":
+        from sqlmodel import Session, select
+
+        from backend.channels.kit import make_kit
+        from backend.core.models import Channel
+        from backend.providers.muse import MuseClient
+        from backend.providers.usage import db_recorder
+
+        engine = _engine()
+        with Session(engine) as ses:
+            ch = ses.exec(select(Channel).where(Channel.code == args.code)).first()
+        if ch is None:
+            sys.exit(f"Chưa có kênh {args.code}. Thêm bằng: aff channel-add {args.code} tiktok --niche ...")
+        client = MuseClient(s.muse_base_url, s.muse_api_key, s.muse_timeout_s, recorder=db_recorder(engine))
+        out = s.output_dir / "channels" / ch.code
+        kit = make_kit(ch, out, client, None if args.no_images else client)
+        print(f"Đã soạn bộ dựng kênh: {out / 'kit.md'}")
+        print("Tên gợi ý: " + ", ".join(kit.names[:3]))
 
     elif args.cmd == "plan-day":
         from sqlmodel import Session
