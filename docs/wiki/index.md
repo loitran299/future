@@ -36,6 +36,11 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [review-and-post](workflows/review-and-post.md) — UI duyệt/đăng mỗi sáng: duyệt, bỏ có lý do, tải video, dán URL bài, ghim comment. `done`
 - [reconcile](workflows/reconcile.md) — nhập báo cáo đơn hàng, khớp subid, báo cáo theo kênh/mẫu/ngành, điểm phản hồi, Telegram. `done`
 
+## Nghiên cứu
+- [improvements](research/improvements.md) — 13 đề xuất cải tiến xếp theo tác động (01/12/2026), mục nào đã làm, điểm mâu thuẫn nhịp đăng cần chốt. `partial`
+- [open-source-repos](research/open-source-repos.md) — repo mã nguồn mở tham khảo: video ngắn, phụ đề từng từ, template, lịch đăng, hàng đợi.
+- [platform-rules](research/platform-rules.md) — quy định Shopee/TikTok/YouTube/Meta, luật VN 2025–2026, kinh nghiệm cộng đồng.
+
 ## Khác
 - [roadmap](roadmap.md) — lộ trình 4 tuần (1–28/12/2026) và điều kiện qua mỗi tuần.
 - [risks](risks.md) — rủi ro khóa tài khoản, quota, chất lượng và cách giảm.

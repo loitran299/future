@@ -23,3 +23,4 @@ Chưa có quy tắc riêng (30/11/2026). Khi có, ghi danh sách ngành tránh �
 
 ## Liên quan
 - [channels](channels.md) · [review-and-post](../workflows/review-and-post.md)
+- [platform-rules](../research/platform-rules.md) — quy định nhãn AI, nhãn quảng cáo, luật VN 2026
