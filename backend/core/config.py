@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
     music_volume: float = 0.12
 
+    # Đăng bài
+    ad_tag: str = "#quangcao"  # dấu hiệu nhận diện quảng cáo trong caption (Luật Quảng cáo 2025); trống = không thêm
+    warmup_days: int = 14  # kênh mới trong chừng này ngày đầu...
+    warmup_quota: int = 1  # ...chỉ làm tối đa chừng này video mỗi ngày
+
     # Đối soát (tuần 4)
     feedback_weight: float = 1.0  # điểm cộng cho mỗi nghìn đồng hoa hồng thật của sản phẩm
     winner_reuse_days: int = 3  # sản phẩm đã ra đơn được làm video mới sau chừng này ngày (thay vì reuse_after_days)

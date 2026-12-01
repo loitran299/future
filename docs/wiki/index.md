@@ -26,6 +26,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [cli](modules/cli.md) — lệnh `aff`, chạy đêm bằng Task Scheduler, API; việc mỗi ngày khi chưa có Open API. `partial`
 - [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
 - [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
+- [platforms](modules/platforms.md) — caption/hashtag/CTA/giờ vàng/nhãn AI theo nền tảng, rải giờ đăng. `done`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
 - [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
 - [tests](modules/tests.md) — test hiện có. `done`
@@ -36,7 +37,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [reconcile](workflows/reconcile.md) — nhập báo cáo đơn hàng, khớp subid, báo cáo theo kênh/mẫu/ngành, điểm phản hồi, Telegram. `done`
 
 ## Nghiên cứu
-- [improvements](research/improvements.md) — 13 đề xuất cải tiến xếp theo tác động (01/12/2026), 2 điểm mâu thuẫn cần chốt. `planned`
+- [improvements](research/improvements.md) — 13 đề xuất cải tiến xếp theo tác động (01/12/2026), mục nào đã làm, điểm mâu thuẫn nhịp đăng cần chốt. `partial`
 - [open-source-repos](research/open-source-repos.md) — repo mã nguồn mở tham khảo: video ngắn, phụ đề từng từ, template, lịch đăng, hàng đợi.
 - [platform-rules](research/platform-rules.md) — quy định Shopee/TikTok/YouTube/Meta, luật VN 2025–2026, kinh nghiệm cộng đồng.
 

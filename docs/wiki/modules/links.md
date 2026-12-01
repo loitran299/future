@@ -11,7 +11,7 @@ updated: 2026-12-01
 ## `plan_day(session, run_date, settings)`
 - Mỗi kênh đang bật nhận tới `daily_quota` video; chạy lại trong ngày chỉ bù phần thiếu.
 - Kênh có `niche` chỉ nhận sản phẩm có `category` chứa niche (không phân biệt hoa thường).
-- Một sản phẩm chỉ cho một kênh mỗi ngày; không dùng lại trong `AFF_REUSE_AFTER_DAYS` (14) ngày; sản phẩm đã ra đơn (`products.orders > 0`) được làm lại sau `AFF_WINNER_REUSE_DAYS` (3) ngày ([reconcile](../workflows/reconcile.md)).
+- Một sản phẩm chỉ cho một kênh mỗi ngày; không dùng lại trong `AFF_REUSE_AFTER_DAYS` (14) ngày; sản phẩm đã ra đơn (`products.orders > 0`) được làm lại sau `AFF_WINNER_REUSE_DAYS` (3) ngày. Số bài mỗi kênh = `effective_quota`: kênh còn trong thời gian nuôi chỉ được `AFF_WARMUP_QUOTA` bài/ngày ([platforms](platforms.md)) ([reconcile](../workflows/reconcile.md)).
 - Trả `DayPlan` (số video mới theo kênh, số còn thiếu vì hết sản phẩm phù hợp).
 
 ## subid

@@ -1,13 +1,16 @@
 ---
 title: Đề xuất cải tiến (nghiên cứu 01/12/2026)
 summary: 13 đề xuất cải tiến xếp theo tác động, tổng hợp từ repo mã nguồn mở và quy định/kinh nghiệm nền tảng; gồm 2 điểm mâu thuẫn với kế hoạch hiện tại cần Loi chốt.
-status: planned
+status: partial
 updated: 2026-12-01
 ---
 
 # Đề xuất cải tiến
 
 Tổng hợp từ [open-source-repos](open-source-repos.md) và [platform-rules](platform-rules.md). Mới là đề xuất, chưa có code. Mỗi mục ghi: vì sao, làm gì trong `future`, công sức (thấp/vừa/cao).
+
+## Đã làm (cùng ngày, sau khi nghiên cứu)
+Đã có code ở [platforms](../modules/platforms.md): mục 1 (nhãn AI, `AFF_AD_TAG`), mục 2 (chỗ để link theo nền tảng), mục 4 (giới hạn bài khi nuôi kênh mới, giờ đăng), mục 10 (caption/hashtag/CTA theo nền tảng), một phần mục 3 và 6 (5 phong cách video theo kênh, thêm 4 mẫu kịch bản; chưa có video nhiều sản phẩm và kiểm tra trùng). Còn mở: 3 (kiểm tra trùng), 5, 6 (nhiều sản phẩm), 7, 8, 9, 11, 12, 13, và điểm mâu thuẫn số 1 dưới đây.
 
 ## Hai điểm mâu thuẫn với kế hoạch hiện tại (cần chốt)
 

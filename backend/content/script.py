@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
+from backend.content.platforms import get_platform
 from backend.content.templates import BY_KEY, TEMPLATES, Template
 from backend.core.models import Channel, Product, Video
 from backend.providers.base import LLMProvider
@@ -54,6 +55,7 @@ def build_messages(product: Product, channel: Channel, template: Template, n_sce
         f"Giá hiện tại: {price}",
         f"Ngành hàng: {product.category or 'không rõ'}",
     ]
+    platform = get_platform(channel.platform)
     if product.sold:
         facts.append(f"Đã bán: {product.sold:,}".replace(",", "."))
     if product.rating:
@@ -65,15 +67,15 @@ def build_messages(product: Product, channel: Channel, template: Template, n_sce
     user = f"""Viết kịch bản video dọc 15–25 giây cho sản phẩm sau.
 
 {chr(10).join(facts)}
-Kênh: {channel.name or channel.code} (ngách: {channel.niche or 'tổng hợp'})
+Kênh: {channel.name or channel.code} (ngách: {channel.niche or 'tổng hợp'}), đăng trên {platform.name}
 Mẫu kịch bản: {template.name}: {template.guide}
 
 Yêu cầu:
 - "hook": 1 câu mở đầu dưới 12 từ, gây tò mò ngay giây đầu.
-- "lines": 3–4 câu nói tiếp theo, mỗi câu dưới 15 từ, tổng cả hook và lines dưới {MAX_WORDS} từ; câu cuối mời xem link ở bình luận ghim.
-- "caption": caption đăng bài 1–2 câu, có 1–2 emoji.
+- "lines": 3–4 câu nói tiếp theo, mỗi câu dưới 15 từ, tổng cả hook và lines dưới {MAX_WORDS} từ; câu cuối nói ý "{platform.cta}".
+- "caption": caption đăng bài cho {platform.name}: {platform.style}; dưới {platform.caption_max} ký tự.
 - "hashtags": 4–6 hashtag tiếng Việt không dấu, có "#shopee".
-- "comment": nội dung bình luận ghim ngắn mời bấm link (link sẽ được chèn sau, không tự viết link).
+- "comment": nội dung bình luận ngắn mời bấm link (link sẽ được chèn sau, không tự viết link).
 - "scene_prompts": đúng {n_scenes} mô tả chuyển động máy quay cho clip làm từ ảnh sản phẩm thật (tiếng Anh), sản phẩm phải giữ nguyên hình dạng, màu, chữ; chỉ chuyển động máy nhẹ, ánh sáng, bối cảnh.
 
 Trả về đúng một JSON: {{"hook": "...", "lines": ["..."], "caption": "...", "hashtags": ["..."], "comment": "...", "scene_prompts": ["..."]}}"""
