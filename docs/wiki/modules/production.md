@@ -2,7 +2,7 @@
 title: Module sản xuất video
 summary: Kịch bản (Muse JSON, 6 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA, runner chạy song song có retry; lệnh aff make.
 status: partial
-sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py]
+sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py]
 updated: 2026-12-01
 ---
 
@@ -38,7 +38,7 @@ updated: 2026-12-01
 
 ## Ghép (`compose/video.py`)
 - Dài = giọng + 0,8 giây. Xen kẽ clip AI và ảnh thật zoom/pan (2,5–4 giây/ảnh); khung không 9:16 đặt giữa nền mờ.
-- ASS: phụ đề theo câu (thời gian chia theo số ký tự), giá vàng ở trên, CTA đỏ 2,5 giây cuối ở dưới. Font `AFF_FONT_NAME` (Arial).
+- ASS: phụ đề theo câu (thời gian chia theo số ký tự), giá vàng ở trên, CTA đỏ 2,5 giây cuối ở dưới, chữ theo nền tảng ([platforms](platforms.md)). Font `AFF_FONT_NAME` (Arial).
 - Nhạc nền: ngẫu nhiên một mp3 trong `AFF_MUSIC_DIR`, âm lượng `AFF_MUSIC_VOLUME`.
 
 ## Liên quan

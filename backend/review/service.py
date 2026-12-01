@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
+from backend.content.platforms import get_platform
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Post, Product, Video, VideoStatus
 
@@ -51,11 +52,16 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
     for v, link, pr, ch in session.exec(q.order_by(Channel.code, Video.id)).all():
         wd = video_dir(settings, v)
         post = posts.get(v.id)
+        pf = get_platform(ch.platform)
         items.append({
             "video_id": v.id,
             "status": str(v.status),
             "channel": ch.code,
             "platform": ch.platform,
+            "platform_name": pf.name,
+            "link_hint": pf.link_hint,
+            "ai_label": pf.ai_label,
+            "post_slot": v.post_slot,
             "product": pr.name,
             "price_vnd": pr.price_vnd,
             "product_url": pr.url,
@@ -70,6 +76,8 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
             "post_url": post.url if post else "",
             "comment_pinned": bool(post and post.comment_pinned),
         })
+    # theo giờ đăng để người đăng làm lần lượt từ sáng tới tối; chưa có giờ thì xếp cuối
+    items.sort(key=lambda it: (it["post_slot"] or "99:99", it["channel"], it["video_id"]))
     return items
 
 

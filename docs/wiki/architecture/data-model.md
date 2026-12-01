@@ -8,7 +8,7 @@ updated: 2026-12-01
 
 # Mô hình dữ liệu
 
-Đã có trong `backend/core/models.py`: `products`, `channels`, `videos` (`VideoStatus`: planned → link_ready → scripted → media_ready → composed → queued → approved/rejected → posted, hoặc failed), `affiliate_links`, `posts`, `commission` (tên bảng thật, số ít), `muse_usage`. `products` có thêm `orders`, `commission_earned_vnd` (từ đối soát). `videos` còn có `attempts`, `error`, `workdir`, `reject_reason`; `channels` có `voice_style`.
+Đã có trong `backend/core/models.py`: `products`, `channels`, `videos` (`VideoStatus`: planned → link_ready → scripted → media_ready → composed → queued → approved/rejected → posted, hoặc failed), `affiliate_links`, `posts`, `commission` (tên bảng thật, số ít), `muse_usage`. `products` có thêm `orders`, `commission_earned_vnd` (từ đối soát). `videos` còn có `attempts`, `error`, `workdir`, `reject_reason`, `post_slot` (giờ nên đăng); `channels` có `voice_style`, `post_hours`.
 
 Migration: `init_db` tự thêm cột mới (có mặc định) vào bảng SQLite đã có; không đổi/xoá cột (D11).
 

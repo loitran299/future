@@ -24,6 +24,7 @@ class ComposeOptions:
     font_name: str = "Arial"
     music: Path | None = None
     music_volume: float = 0.12
+    cta_text: str = "Link ở bình luận ghim"  # theo nền tảng (backend/content/platforms.py)
 
 
 def _fit(width: int, height: int) -> str:
@@ -100,7 +101,7 @@ def build_ass(script: Script, voice_seconds: float, total: float, price_text: st
         t += w * unit
     if price_text:
         events.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(total)},Price,,0,0,0,,{_esc(price_text)}")
-    events.append(f"Dialogue: 1,{_ass_time(max(total - 2.5, 0))},{_ass_time(total)},Cta,,0,0,0,,Link ở bình luận ghim")
+    events.append(f"Dialogue: 1,{_ass_time(max(total - 2.5, 0))},{_ass_time(total)},Cta,,0,0,0,,{_esc(o.cta_text)}")
     W, H, f = o.width, o.height, o.font_name
     return f"""[Script Info]
 ScriptType: v4.00+

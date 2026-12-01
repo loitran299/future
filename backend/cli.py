@@ -115,6 +115,8 @@ def main(argv: list[str] | None = None) -> None:
     ca.add_argument("--name", default="")
     ca.add_argument("--niche", default="", help="ngành hàng, so khớp với cột ngành của sản phẩm")
     ca.add_argument("--quota", type=int, default=5, help="số bài tối đa mỗi ngày")
+    ca.add_argument("--hours", default=None, help="giờ đăng, vd \"11:30,19:00,21:00\"; trống = giờ vàng của nền tảng")
+    ca.add_argument("--voice", default=None, help="giọng đọc riêng của kênh, vd \"giọng nam trầm, miền Bắc\"")
     ca.add_argument("--disable", action="store_true")
     sub.add_parser("channels", help="Liệt kê kênh")
 
@@ -183,13 +185,20 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session, select
 
         from backend.core.models import Channel
+        from backend.content.platforms import PLATFORMS, parse_hours
         from backend.links.subid import valid_channel_code
 
         if not valid_channel_code(args.code):
             sys.exit("Mã kênh phải gồm 2–16 chữ thường hoặc số, không dấu, không khoảng trắng.")
+        if args.platform not in PLATFORMS:
+            print(f"Lưu ý: nền tảng '{args.platform}' chưa có cấu hình riêng, dùng mặc định. Có sẵn: {', '.join(PLATFORMS)}")
         with Session(_engine()) as ses:
             ch = ses.exec(select(Channel).where(Channel.code == args.code)).first() or Channel(code=args.code, platform=args.platform)
             ch.platform, ch.name, ch.niche, ch.daily_quota, ch.enabled = args.platform, args.name, args.niche, args.quota, not args.disable
+            if args.hours is not None:
+                ch.post_hours = ",".join(parse_hours(args.hours))
+            if args.voice is not None:
+                ch.voice_style = args.voice
             ses.add(ch)
             ses.commit()
         print(f"Đã lưu kênh {args.code} ({args.platform}, {args.quota} bài/ngày, ngách: {args.niche or 'mọi ngành'}).")
@@ -198,10 +207,12 @@ def main(argv: list[str] | None = None) -> None:
         from sqlmodel import Session, select
 
         from backend.core.models import Channel
+        from backend.pipeline.runner import channel_hours
 
         with Session(_engine()) as ses:
             for ch in ses.exec(select(Channel).order_by(Channel.code)):
-                print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  {ch.name}")
+                hours = ",".join(channel_hours(ch))
+                print(f"{ch.code:16} {ch.platform:14} {ch.daily_quota:>3}/ngày  {'bật' if ch.enabled else 'tắt'}  {ch.niche or 'mọi ngành'}  giờ {hours}  {ch.name}")
 
     elif args.cmd == "plan-day":
         from sqlmodel import Session
