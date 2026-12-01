@@ -2,7 +2,7 @@
 title: Module sản xuất video
 summary: Kịch bản (Muse JSON, 10 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA theo 5 phong cách hình (mỗi kênh một phong cách), runner chạy song song có retry; lệnh aff make.
 status: partial
-sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py, backend/compose/styles.py]
+sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py, backend/compose/styles.py, backend/ops/qc.py]
 updated: 2026-12-01
 ---
 
@@ -40,6 +40,7 @@ updated: 2026-12-01
 ## Ghép (`compose/video.py`)
 - Dài = giọng + 0,8 giây. Xen kẽ clip AI và ảnh thật zoom/pan (2,5–4 giây/ảnh); khung không 9:16 đặt giữa nền mờ.
 - ASS: phụ đề theo câu (thời gian chia theo số ký tự), giá vàng ở trên, CTA đỏ 2,5 giây cuối ở dưới, chữ theo nền tảng ([platforms](platforms.md)).
+- Sau khi ghép: kiểm tra video (`AFF_QC_VIDEO`, [ops](ops.md)); không đạt thì bước ghép lỗi, video không vào hàng chờ.
 - Phong cách hình (`compose/styles.py`, `channels.video_style`, trống = chọn cố định theo mã kênh): `classic` (chữ trắng viền đen), `boxed` (hộp vàng giữa màn hình + tiêu đề hook), `clean` (chữ nhỏ, giá góc trái, ảnh lia ngang), `pop` (chữ hồng, hook in hoa), `news` (nền đỏ ở dưới, ảnh lia). Mỗi phong cách đổi cỡ/màu/vị trí phụ đề, giá, CTA, kiểu chuyển động ảnh (zoom/lia) và có hay không tiêu đề hook 2 giây đầu. Font `AFF_FONT_NAME` (Arial).
 - Nhạc nền: ngẫu nhiên một mp3 trong `AFF_MUSIC_DIR`, âm lượng `AFF_MUSIC_VOLUME`.
 

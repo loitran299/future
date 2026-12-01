@@ -54,6 +54,7 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `report [--days] [--by] [--top] [--telegram]` | Báo cáo hoa hồng; gửi Telegram nếu cấu hình |
 | `muse-probe --kind chat/image/video/speech --count N [--image]` | Đo quota Muse ([muse-client](muse-client.md)) |
 | `muse-usage [--days]` | Thống kê lượt gọi Muse |
+| `doctor [--deep]` | Kiểm tra máy trước khi chạy ([ops](ops.md)) |
 | `serve` | UI duyệt/đăng + API ở `AFF_HOST:AFF_PORT` (mặc định 127.0.0.1:8100) |
 
 ## API

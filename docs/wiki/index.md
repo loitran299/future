@@ -29,6 +29,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [platforms](modules/platforms.md) — caption/hashtag/CTA/giờ vàng/nhãn AI theo nền tảng, rải giờ đăng. `done`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
 - [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
+- [ops](modules/ops.md) — `aff doctor`, kiểm tra video sau khi ghép, báo Telegram khi chạy đêm. `done`
 - [tests](modules/tests.md) — test hiện có. `done`
 
 ## Luồng việc

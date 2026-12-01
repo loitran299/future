@@ -25,6 +25,7 @@ from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
 from backend.media.generate import Media, make_media
+from backend.ops.qc import check_video
 from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
 
 log = logging.getLogger(__name__)
@@ -170,7 +171,15 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
             )
             extras = video_extras(s, v.id)
             price_text = _multi_price(product, extras) if extras else None
-            if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts, price_text), VideoStatus.COMPOSED)[1]):
+            def compose_step():
+                out = compose(wd, script, media, product.price_vnd, opts, price_text)
+                if settings.qc_video:
+                    res = check_video(out, settings.video_width, settings.video_height)
+                    if not res.ok:
+                        raise RuntimeError("video không đạt: " + "; ".join(res.problems))
+                return VideoStatus.COMPOSED
+
+            if not step("ghép video", compose_step):
                 return v.status
             log_fn(f"{tag} xong video: {wd / 'video.mp4'}")
 
