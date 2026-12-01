@@ -21,6 +21,7 @@ from backend.compose.styles import style_for
 from backend.compose.video import ComposeOptions, compose, pick_music
 from backend.content.platforms import format_caption, get_platform, parse_hours, spread_slots
 from backend.content.script import Script, write_script
+from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoStatus
 from backend.media.generate import Media, make_media
@@ -43,24 +44,24 @@ def workdir_for(settings: Settings, video: Video, channel: Channel) -> Path:
     return settings.output_dir / f"{video.run_date:%Y-%m-%d}" / channel.code / f"v{video.id}"
 
 
-def _finish_queue(workdir: Path, script: Script, link: AffiliateLink, platform: str = "") -> None:
+def _finish_queue(workdir: Path, script: Script, link: AffiliateLink, platform: str = "", ad_tag: str = "") -> None:
     """File để người đăng: link, comment (lời mời + link), caption + hashtag theo nền tảng."""
     pf = get_platform(platform)
     (workdir / "link.txt").write_text(link.short_link + "\n", encoding="utf-8")
     (workdir / "comment.txt").write_text(f"{script.comment}\n{link.short_link}\n", encoding="utf-8")
-    (workdir / "caption.txt").write_text(format_caption(script.caption, script.hashtags, pf), encoding="utf-8")
+    (workdir / "caption.txt").write_text(format_caption(script.caption, script.hashtags, pf, ad_tag), encoding="utf-8")
 
 
 def channel_hours(channel: Channel) -> tuple[str, ...]:
     return parse_hours(channel.post_hours) or get_platform(channel.platform).golden_hours
 
 
-def assign_slot(session: Session, video: Video, channel: Channel) -> str:
+def assign_slot(session: Session, video: Video, channel: Channel, quota: int | None = None) -> str:
     """Giờ đăng của video: rải đều các video của kênh trong ngày theo giờ vàng (thứ tự theo id)."""
     ids = list(session.exec(
         select(Video.id).where(Video.channel_id == channel.id, Video.run_date == video.run_date).order_by(Video.id)
     ).all())
-    slots = spread_slots(channel_hours(channel), max(len(ids), channel.daily_quota))
+    slots = spread_slots(channel_hours(channel), max(len(ids), channel.daily_quota if quota is None else quota))
     rank = ids.index(video.id) if video.id in ids else len(ids)
     return slots[min(rank, len(slots) - 1)] if slots else ""
 
@@ -132,8 +133,8 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
 
         if v.status == VideoStatus.COMPOSED and link and link.short_link:
             script = Script.load(wd / "script.json")
-            v.post_slot = assign_slot(s, v, ch)
-            step("hàng chờ", lambda: (_finish_queue(wd, script, link, ch.platform), VideoStatus.QUEUED)[1])
+            v.post_slot = assign_slot(s, v, ch, effective_quota(ch, v.run_date, settings))
+            step("hàng chờ", lambda: (_finish_queue(wd, script, link, ch.platform, settings.ad_tag), VideoStatus.QUEUED)[1])
         return v.status
 
 
@@ -183,8 +184,8 @@ def queue_ready(engine: Engine, run_date: date, settings: Settings) -> int:
             wd = wd if wd.is_absolute() else settings.output_dir / wd
             try:
                 ch = s.get(Channel, v.channel_id)
-                _finish_queue(wd, Script.load(wd / "script.json"), link, ch.platform)
-                v.post_slot = assign_slot(s, v, ch)
+                _finish_queue(wd, Script.load(wd / "script.json"), link, ch.platform, settings.ad_tag)
+                v.post_slot = assign_slot(s, v, ch, effective_quota(ch, v.run_date, settings))
             except (OSError, ValueError, TypeError) as e:
                 log.warning("v%s: không đưa vào hàng chờ được: %s", v.id, e)
                 continue

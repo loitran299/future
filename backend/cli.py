@@ -116,6 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     ca.add_argument("--niche", default="", help="ngành hàng, so khớp với cột ngành của sản phẩm")
     ca.add_argument("--quota", type=int, default=5, help="số bài tối đa mỗi ngày")
     ca.add_argument("--hours", default=None, help="giờ đăng, vd \"11:30,19:00,21:00\"; trống = giờ vàng của nền tảng")
+    ca.add_argument("--started-on", default=None, help="ngày kênh bắt đầu đăng YYYY-MM-DD (tính thời gian nuôi kênh), mặc định ngày thêm")
     ca.add_argument("--style", default=None, help="phong cách hình: classic | boxed | clean | pop | news; trống = tự chọn theo mã kênh")
     ca.add_argument("--voice", default=None, help="giọng đọc riêng của kênh, vd \"giọng nam trầm, miền Bắc\"")
     ca.add_argument("--disable", action="store_true")
@@ -201,6 +202,8 @@ def main(argv: list[str] | None = None) -> None:
                 ch.post_hours = ",".join(parse_hours(args.hours))
             if args.voice is not None:
                 ch.voice_style = args.voice
+            if args.started_on:
+                ch.started_on = date.fromisoformat(args.started_on)
             if args.style is not None:
                 if args.style and args.style not in STYLES:
                     sys.exit(f"Phong cách không có. Chọn: {', '.join(STYLES)}")

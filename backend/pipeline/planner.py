@@ -32,6 +32,14 @@ def _matches(niche: str, category: str) -> bool:
     return not niche or niche.lower() in category.lower()
 
 
+def effective_quota(channel: Channel, run_date: date, settings: Settings) -> int:
+    """Số bài/ngày của kênh; kênh còn trong thời gian nuôi (warmup) thì bị giới hạn."""
+    start = channel.started_on or channel.created_at.date()
+    if (run_date - start).days < settings.warmup_days:
+        return min(channel.daily_quota, settings.warmup_quota)
+    return channel.daily_quota
+
+
 def plan_day(session: Session, run_date: date, settings: Settings) -> DayPlan:
     channels = session.exec(select(Channel).where(Channel.enabled == True).order_by(Channel.id)).all()  # noqa: E712
     cutoff = run_date - timedelta(days=settings.reuse_after_days)
@@ -44,7 +52,7 @@ def plan_day(session: Session, run_date: date, settings: Settings) -> DayPlan:
 
     for ch in channels:
         have = len(session.exec(select(Video.id).where(Video.run_date == run_date, Video.channel_id == ch.id)).all())
-        need = max(ch.daily_quota - have, 0)
+        need = max(effective_quota(ch, run_date, settings) - have, 0)
         made = 0
         for p in products:
             if made >= need:

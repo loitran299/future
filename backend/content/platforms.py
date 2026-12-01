@@ -1,5 +1,7 @@
 """Đặc điểm từng nền tảng đăng: caption, hashtag, chỗ để link, lời kêu gọi, giờ vàng, nhãn AI.
 
+Nguồn và độ tin cậy: docs/wiki/research/platform-rules.md (nghiên cứu 01/12/2026).
+
 Dùng cho: lời dặn khi viết kịch bản, chữ CTA trong video, caption.txt của từng kênh, lịch
 đăng và gợi ý trên trang duyệt. Giờ vàng là điểm khởi đầu theo kinh nghiệm chung; khi có
 số liệu đối soát thì chỉnh `post_hours` của từng kênh.
@@ -25,17 +27,19 @@ class Platform:
 PLATFORMS: dict[str, Platform] = {
     p.key: p
     for p in [
-        Platform("tiktok", "TikTok", 150, 5, "Dán link vào bình luận rồi ghim (caption TikTok không bấm được link).",
-                 "Link ở bình luận ghim", ("11:30", "12:30", "18:30", "20:00", "21:00", "22:00"),
+        Platform("tiktok", "TikTok", 150, 5, "Link Shopee chỉ đặt được ở bio (cần tài khoản doanh nghiệp, trên 1.000 follower); "
+                 "chưa đủ điều kiện thì chỉ đăng để nuôi kênh. Giỏ vàng chỉ gắn hàng TikTok Shop.",
+                 "Link ở bio kênh", ("12:00", "12:45", "20:00", "21:00", "22:00"),
                  "Bật 'Nội dung do AI tạo' trong phần cài đặt bài đăng.", "caption ngắn, bắt trend, 1–2 emoji"),
-        Platform("shopee_video", "Shopee Video", 150, 4, "Gắn sản phẩm trực tiếp khi đăng (nút thêm sản phẩm), không cần comment link.",
+        Platform("shopee_video", "Shopee Video", 150, 4, "Gắn 1–3 sản phẩm đúng video khi đăng (cần ≥ 5 video công khai trong 30 ngày, "
+                 "đã xác minh CCCD + ngân hàng); không cần comment link.",
                  "Bấm giỏ hàng ở góc video", ("12:00", "19:30", "20:30", "21:30"),
-                 "Không bắt buộc; nếu có ô khai báo AI thì đánh dấu.", "caption nêu lợi ích chính và giá"),
-        Platform("facebook", "Facebook Reels", 300, 3, "Dán link vào bình luận đầu tiên và ghim.",
+                 "Bật 'AI-generated label' (không khai bị trừ điểm và gỡ video).", "caption nêu lợi ích chính và giá"),
+        Platform("facebook", "Facebook Reels", 300, 3, "Dán link vào bình luận đầu tiên và ghim; không để link trong caption.",
                  "Link ở bình luận đầu", ("07:30", "11:30", "19:30", "21:00"),
                  "Chọn nhãn 'Thông tin AI' nếu Facebook hỏi.", "caption kể chuyện 2–3 câu, thân mật"),
-        Platform("youtube", "YouTube Shorts", 90, 3, "Ghim bình luận có link (link trong mô tả Shorts không bấm được).",
-                 "Link ở bình luận ghim", ("12:00", "17:30", "20:00", "22:00"),
+        Platform("youtube", "YouTube Shorts", 90, 3, "Gắn sản phẩm qua YouTube Shopping (liên kết Shopee); link trong mô tả/bình luận Shorts không bấm được.",
+                 "Bấm vào sản phẩm được gắn", ("12:00", "17:30", "20:00", "22:00"),
                  "Chọn 'Nội dung bị thay đổi hoặc tổng hợp' = Có.", "câu đầu là tiêu đề dưới 90 ký tự", ("#shorts",)),
         Platform("instagram", "Instagram Reels", 220, 5, "Dán link vào bình luận rồi ghim, hoặc để ở bio.",
                  "Link ở bình luận ghim", ("08:00", "12:00", "19:00", "21:00"),
@@ -53,8 +57,11 @@ def get_platform(key: str) -> Platform:
     return PLATFORMS.get((key or "").strip().lower(), DEFAULT)
 
 
-def format_caption(caption: str, hashtags: list[str], platform: Platform) -> str:
-    """Caption + hashtag đã cắt theo giới hạn nền tảng (cắt ở ranh giới từ)."""
+def format_caption(caption: str, hashtags: list[str], platform: Platform, ad_tag: str = "") -> str:
+    """Caption + hashtag đã cắt theo giới hạn nền tảng (cắt ở ranh giới từ).
+
+    `ad_tag` (vd #quangcao) luôn đứng đầu phần hashtag và không tính vào giới hạn.
+    """
     text = " ".join(caption.split())
     if len(text) > platform.caption_max:
         text = text[: platform.caption_max].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
@@ -65,6 +72,8 @@ def format_caption(caption: str, hashtags: list[str], platform: Platform) -> str
     if "#shopee" in [t.lower() for t in hashtags] and "#shopee" not in [t.lower() for t in tags[: platform.hashtags_max]]:
         tags.insert(len(platform.extra_tags), "#shopee")  # luôn giữ #shopee
     tags = tags[: platform.hashtags_max]
+    if ad_tag and ad_tag.lower() not in [t.lower() for t in tags]:
+        tags.insert(0, ad_tag)
     return f"{text}\n\n{' '.join(tags)}\n" if tags else f"{text}\n"
 
 

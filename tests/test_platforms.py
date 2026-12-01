@@ -74,3 +74,17 @@ def test_queue_assigns_slots_and_platform_caption(settings):
     assert [(it["channel"], it["post_slot"]) for it in items] == [("yt01", "12:00"), ("tk01", "13:00"), ("yt01", "22:00")]
     yt = items[0]
     assert yt["caption"].endswith("#shorts #bep #shopee") and "Altered" not in yt["ai_label"] and yt["platform_name"] == "YouTube Shorts"
+
+
+def test_ad_tag_always_first():
+    out = format_caption("Hay", ["#a", "#b", "#c", "#d"], PLATFORMS["facebook"], "#quangcao")
+    assert out == "Hay\n\n#quangcao #a #b #c\n"
+
+
+def test_warmup_quota(settings):
+    from backend.pipeline.planner import effective_quota
+
+    s = settings.model_copy(update={"warmup_days": 14, "warmup_quota": 1})
+    ch = Channel(code="moi01", platform="tiktok", daily_quota=5, started_on=date(2026, 12, 10))
+    assert effective_quota(ch, date(2026, 12, 23), s) == 1
+    assert effective_quota(ch, date(2026, 12, 24), s) == 5
