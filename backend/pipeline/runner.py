@@ -20,10 +20,10 @@ from sqlmodel import Session, select
 from backend.compose.styles import style_for
 from backend.compose.video import ComposeOptions, compose, pick_music
 from backend.content.platforms import format_caption, get_platform, parse_hours, spread_slots
-from backend.content.script import Script, write_script
+from backend.content.script import Script, video_extras, write_script
 from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
-from backend.core.models import AffiliateLink, Channel, Product, Video, VideoStatus
+from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
 from backend.media.generate import Media, make_media
 from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
 
@@ -44,12 +44,53 @@ def workdir_for(settings: Settings, video: Video, channel: Channel) -> Path:
     return settings.output_dir / f"{video.run_date:%Y-%m-%d}" / channel.code / f"v{video.id}"
 
 
-def _finish_queue(workdir: Path, script: Script, link: AffiliateLink, platform: str = "", ad_tag: str = "") -> None:
-    """File để người đăng: link, comment (lời mời + link), caption + hashtag theo nền tảng."""
+def _finish_queue(workdir: Path, script: Script, link: AffiliateLink, platform: str = "", ad_tag: str = "",
+                  items: list[tuple[str, str]] | None = None) -> None:
+    """File để người đăng: link, comment (lời mời + link), caption + hashtag theo nền tảng.
+
+    `items`: (tên, short link) của mọi sản phẩm khi là video nhiều sản phẩm; comment liệt kê từng món.
+    """
     pf = get_platform(platform)
-    (workdir / "link.txt").write_text(link.short_link + "\n", encoding="utf-8")
-    (workdir / "comment.txt").write_text(f"{script.comment}\n{link.short_link}\n", encoding="utf-8")
+    if items:
+        links = [u for _, u in items]
+        body = "\n".join(f"{k}. {name[:60]}: {u}" for k, (name, u) in enumerate(items, 1))
+    else:
+        links, body = [link.short_link], link.short_link
+    (workdir / "link.txt").write_text("\n".join(links) + "\n", encoding="utf-8")
+    (workdir / "comment.txt").write_text(f"{script.comment}\n{body}\n", encoding="utf-8")
     (workdir / "caption.txt").write_text(format_caption(script.caption, script.hashtags, pf, ad_tag), encoding="utf-8")
+
+
+def _image_urls(product: Product, extras: list[Product]) -> list[str]:
+    """Ảnh cho bước hình: video nhiều sản phẩm thì xen kẽ ảnh của từng món (ảnh 1 của mỗi món trước)."""
+    lists = [[u for u in p.image_urls.split("\n") if u] for p in [product, *extras]]
+    out = []
+    for k in range(max(map(len, lists), default=0)):
+        out += [lst[k] for lst in lists if k < len(lst)]
+    return out
+
+
+def _multi_price(product: Product, extras: list[Product]) -> str:
+    prices = [p.price_vnd for p in [product, *extras] if p.price_vnd]
+    n = 1 + len(extras)
+    return f"{n} món chỉ từ {min(prices):,}đ".replace(",", ".") if prices else f"Top {n} món"
+
+
+def item_links(session: Session, video: Video, link: AffiliateLink | None) -> list[tuple[str, str]] | None:
+    """Video nhiều sản phẩm: [(tên, short link)] theo thứ tự nếu đủ link mọi món; None nếu còn thiếu.
+    Video thường: [] (đủ khi có short link chính)."""
+    if link is None or not link.short_link:
+        return None
+    rows = session.exec(
+        select(VideoItem, Product).join(Product, Product.id == VideoItem.product_id)
+        .where(VideoItem.video_id == video.id).order_by(VideoItem.position)
+    ).all()
+    if not rows:
+        return []
+    if any(not it.short_link for it, _ in rows):
+        return None
+    main = session.get(Product, video.product_id)
+    return [(main.name, link.short_link), *[(p.name, it.short_link) for it, p in rows]]
 
 
 def channel_hours(channel: Channel) -> tuple[str, ...]:
@@ -110,7 +151,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
 
             def media_step():
                 make_media(
-                    script, [u for u in product.image_urls.split("\n") if u], wd, p.video, p.tts, p.vlm,
+                    script, _image_urls(product, video_extras(s, v.id)), wd, p.video, p.tts, p.vlm,
                     ai_clips=settings.ai_clips, clip_seconds=settings.clip_seconds, qc_min_score=settings.qc_min_score,
                     voice_style=ch.voice_style or settings.voice_style,
                 )
@@ -127,14 +168,17 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
                 font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
                 cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code),
             )
-            if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts), VideoStatus.COMPOSED)[1]):
+            extras = video_extras(s, v.id)
+            price_text = _multi_price(product, extras) if extras else None
+            if not step("ghép video", lambda: (compose(wd, script, media, product.price_vnd, opts, price_text), VideoStatus.COMPOSED)[1]):
                 return v.status
             log_fn(f"{tag} xong video: {wd / 'video.mp4'}")
 
-        if v.status == VideoStatus.COMPOSED and link and link.short_link:
+        items = item_links(s, v, link) if v.status == VideoStatus.COMPOSED else None
+        if v.status == VideoStatus.COMPOSED and items is not None:
             script = Script.load(wd / "script.json")
             v.post_slot = assign_slot(s, v, ch, effective_quota(ch, v.run_date, settings))
-            step("hàng chờ", lambda: (_finish_queue(wd, script, link, ch.platform, settings.ad_tag), VideoStatus.QUEUED)[1])
+            step("hàng chờ", lambda: (_finish_queue(wd, script, link, ch.platform, settings.ad_tag, items), VideoStatus.QUEUED)[1])
         return v.status
 
 
@@ -182,9 +226,12 @@ def queue_ready(engine: Engine, run_date: date, settings: Settings) -> int:
         for v, link in rows:
             wd = Path(v.workdir)
             wd = wd if wd.is_absolute() else settings.output_dir / wd
+            items = item_links(s, v, link)
+            if items is None:  # video nhiều sản phẩm còn thiếu link của món nào đó
+                continue
             try:
                 ch = s.get(Channel, v.channel_id)
-                _finish_queue(wd, Script.load(wd / "script.json"), link, ch.platform, settings.ad_tag)
+                _finish_queue(wd, Script.load(wd / "script.json"), link, ch.platform, settings.ad_tag, items)
                 v.post_slot = assign_slot(s, v, ch, effective_quota(ch, v.run_date, settings))
             except (OSError, ValueError, TypeError) as e:
                 log.warning("v%s: không đưa vào hàng chờ được: %s", v.id, e)

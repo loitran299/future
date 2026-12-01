@@ -29,14 +29,14 @@ PLATFORMS: dict[str, Platform] = {
     for p in [
         Platform("tiktok", "TikTok", 150, 5, "Link Shopee chỉ đặt được ở bio (cần tài khoản doanh nghiệp, trên 1.000 follower); "
                  "chưa đủ điều kiện thì chỉ đăng để nuôi kênh. Giỏ vàng chỉ gắn hàng TikTok Shop.",
-                 "Link ở bio kênh", ("12:00", "12:45", "20:00", "21:00", "22:00"),
+                 "Link ở bio kênh", ("12:00", "20:00", "21:30"),
                  "Bật 'Nội dung do AI tạo' trong phần cài đặt bài đăng.", "caption ngắn, bắt trend, 1–2 emoji"),
         Platform("shopee_video", "Shopee Video", 150, 4, "Gắn 1–3 sản phẩm đúng video khi đăng (cần ≥ 5 video công khai trong 30 ngày, "
                  "đã xác minh CCCD + ngân hàng); không cần comment link.",
                  "Bấm giỏ hàng ở góc video", ("12:00", "19:30", "20:30", "21:30"),
                  "Bật 'AI-generated label' (không khai bị trừ điểm và gỡ video).", "caption nêu lợi ích chính và giá"),
         Platform("facebook", "Facebook Reels", 300, 3, "Dán link vào bình luận đầu tiên và ghim; không để link trong caption.",
-                 "Link ở bình luận đầu", ("07:30", "11:30", "19:30", "21:00"),
+                 "Link ở bình luận đầu", ("11:30", "19:30", "21:00"),
                  "Chọn nhãn 'Thông tin AI' nếu Facebook hỏi.", "caption kể chuyện 2–3 câu, thân mật"),
         Platform("youtube", "YouTube Shorts", 90, 3, "Gắn sản phẩm qua YouTube Shopping (liên kết Shopee); link trong mô tả/bình luận Shorts không bấm được.",
                  "Bấm vào sản phẩm được gắn", ("12:00", "17:30", "20:00", "22:00"),

@@ -173,7 +173,7 @@ def test_migration_adds_columns(tmp_path):
     init_db(engine)
     with Session(engine) as s:
         ch = s.exec(select(Channel)).one()
-        assert ch.voice_style == "" and ch.daily_quota == 5 and ch.enabled is True
+        assert ch.voice_style == "" and ch.daily_quota == 2 and ch.enabled is True
 
 
 def test_step_does_not_hold_write_lock(tmp_path, settings):

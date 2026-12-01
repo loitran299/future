@@ -1,7 +1,7 @@
 ---
 title: Mục tiêu và KPI
 summary: Kiếm hoa hồng Shopee tự động bằng nhiều kênh video ngắn; sau 4 tuần 100 video/ngày trên 10 kênh, có báo cáo hoa hồng theo video. Kèm quyết định đã chốt 30/11.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Mục tiêu và KPI
@@ -12,9 +12,9 @@ updated: 2026-11-30
 
 | KPI | Mục tiêu |
 |---|---|
-| Video tạo mỗi ngày | 100 (tuỳ quota Muse đo ở tuần 1) |
+| Video tạo mỗi ngày | số kênh × 1–2 (10 kênh ≈ 20 video/ngày); con số 100 cũ đã bỏ khi chốt nhịp đăng 01/12 |
 | Số kênh đang đăng | 10, sau đó lên 20 |
-| Bài/kênh/ngày | 5–10 |
+| Bài/kênh/ngày | 1–2 (Loi chốt 01/12; kênh mới 14 ngày đầu 1 bài) |
 | Tỉ lệ video được duyệt | ≥ 70% |
 | Thời gian người làm mỗi sáng | ít hơn 2 giờ |
 | Đối soát | Biết hoa hồng theo từng video/kênh/ngành |
@@ -32,7 +32,7 @@ updated: 2026-11-30
 | # | Câu hỏi | Trả lời |
 |---|---|---|
 | 1 | Shopee Affiliate + Open API | Chưa có → Loi đăng ký ngay; tạm dùng CSV |
-| 2 | Nền tảng đăng | Tất cả (Shopee Video, TikTok, Reels, Shorts, Threads…), 10 rồi lên 20 kênh |
+| 2 | Nền tảng đăng | Chính: TikTok và Facebook Reels (Loi chốt 01/12); nền tảng khác để sau. 10 rồi lên 20 kênh |
 | 3 | "Đội quân" | Nhiều kênh đăng bài |
 | 4 | Tài khoản Muse | Lên được 20–30 |
 | 5 | Máy chạy | 32GB RAM |

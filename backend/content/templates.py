@@ -26,4 +26,9 @@ TEMPLATES: list[Template] = [
     Template("first", "Ấn tượng đầu tiên", "Như người vừa nhận hàng: hook nói cảm nhận đầu tiên, 2–3 chi tiết thấy được từ ảnh, kết bằng giá đáng không."),
     Template("gift", "Gợi ý quà tặng", "Hook gợi ý món quà cho người thân/bạn bè, nêu vì sao hợp làm quà, kết bằng giá."),
 ]
-BY_KEY = {t.key: t for t in TEMPLATES}
+# Mẫu cho video nhiều sản phẩm (không xoay vòng cùng mẫu thường)
+MULTI_TEMPLATES: list[Template] = [
+    Template("topn", "Top món đáng mua", "Hook kiểu 'Top {n} món ... đáng mua nhất', mỗi câu giới thiệu đúng 1 món theo thứ tự đã cho (gọi số thứ tự), câu cuối chốt mời xem link từng món."),
+    Template("compare", "So sánh 2 món", "Hook đặt câu hỏi nên chọn món nào, câu 1 nói món 1 hợp với ai, câu 2 nói món 2 hợp với ai, chỉ dựa vào giá/đã bán/đánh giá được cho, không chê sản phẩm."),
+]
+BY_KEY = {t.key: t for t in [*TEMPLATES, *MULTI_TEMPLATES]}

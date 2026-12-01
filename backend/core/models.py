@@ -55,7 +55,7 @@ class Channel(SQLModel, table=True):
     platform: str  # shopee_video | tiktok | facebook | youtube | threads | ...
     name: str = ""
     niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
-    daily_quota: int = 5  # số bài tối đa mỗi ngày
+    daily_quota: int = 2  # số bài tối đa mỗi ngày (Loi 01/12: 1–2 bài/kênh/ngày)
     post_hours: str = ""  # giờ đăng của kênh, vd "11:30,19:00,21:00"; trống = giờ vàng mặc định của nền tảng
     started_on: date | None = None  # ngày kênh bắt đầu đăng; trống = ngày thêm kênh. Dùng để giới hạn bài khi nuôi kênh
     video_style: str = ""  # phong cách hình (backend/compose/styles.py); trống = tự chọn theo mã kênh
@@ -72,6 +72,7 @@ class Video(SQLModel, table=True):
     channel_id: int = Field(foreign_key="channel.id", index=True)
     run_date: date = Field(index=True)
     status: VideoStatus = VideoStatus.PLANNED
+    kind: str = "single"  # single | multi (top N / so sánh: thêm sản phẩm ở bảng video_item)
     template: str = ""  # mẫu kịch bản
     attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
@@ -80,6 +81,23 @@ class Video(SQLModel, table=True):
     workdir: str = ""  # thư mục chứa file của video (tương đối với AFF_OUTPUT_DIR)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
+
+
+class VideoItem(SQLModel, table=True):
+    """Sản phẩm thêm của video nhiều sản phẩm (sản phẩm chính vẫn ở `video.product_id`).
+
+    Mỗi sản phẩm thêm có short link riêng nhưng dùng chung subid của video, để đối soát
+    vẫn quy về video đó.
+    """
+
+    __tablename__ = "video_item"
+    __table_args__ = (UniqueConstraint("video_id", "product_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    video_id: int = Field(foreign_key="video.id", index=True)
+    product_id: int = Field(foreign_key="product.id", index=True)
+    position: int = 1  # 0 là sản phẩm chính (không lưu ở đây), sản phẩm thêm từ 1
+    short_link: str = ""
 
 
 class AffiliateLink(SQLModel, table=True):

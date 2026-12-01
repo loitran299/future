@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     music_dir: Path | None = None  # thư mục nhạc nền miễn phí bản quyền (mp3), để trống = không nhạc
     music_volume: float = 0.12
 
+    # Video nhiều sản phẩm (top N / so sánh)
+    multi_every: int = 4  # cứ video thứ N của kênh (đếm mọi ngày) là video nhiều sản phẩm; 0 = tắt
+    multi_count: int = 3  # số sản phẩm trong video nhiều sản phẩm (2 = so sánh, 3 = top 3)
+
     # Đăng bài
     ad_tag: str = "#quangcao"  # dấu hiệu nhận diện quảng cáo trong caption (Luật Quảng cáo 2025); trống = không thêm
     warmup_days: int = 14  # kênh mới trong chừng này ngày đầu...

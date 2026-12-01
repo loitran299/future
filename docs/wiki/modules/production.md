@@ -27,7 +27,8 @@ updated: 2026-12-01
 - Video `composed` mà chưa có short link: `aff import-links` rồi `aff make` lại.
 
 ## Kịch bản (`content/`)
-- 10 mẫu (`templates.py`): review, problem, reasons, tips, price, pov, faq, before, first, gift. Chọn mẫu ít dùng nhất trong 30 video gần nhất của kênh.
+- 10 mẫu (`templates.py`): review, problem, reasons, tips, price, pov, faq, before, first, gift.
+- **Video nhiều sản phẩm** (`videos.kind = multi`, sản phẩm thêm ở `video_item`): mẫu riêng `topn` (3 món trở lên) hoặc `compare` (2 món); prompt liệt kê "Món 1..N", mỗi món 1 câu, tối đa `MULTI_MAX_WORDS` (95) từ. Ảnh xen kẽ từng món (`_image_urls`), giá hiện "N món chỉ từ Xđ", `comment.txt` liệt kê từng món kèm link; chỉ vào hàng chờ khi đủ link mọi món (`item_links`). Chọn mẫu ít dùng nhất trong 30 video gần nhất của kênh.
 - Prompt chỉ đưa dữ liệu thật (tên, giá, ngành, đã bán, rating), cấm bịa thông số/khuyến mãi ([content-rules](../business/content-rules.md)).
 - JSON: hook, lines (cắt nếu tổng > 70 từ), caption, hashtags (luôn có `#shopee`), comment, scene_prompts (tiếng Anh, giữ nguyên sản phẩm).
 

@@ -31,6 +31,7 @@ def _seed(ses):
 
 
 def test_plan_day_rules(ses, settings):
+    settings = settings.model_copy(update={"multi_every": 0})  # chỉ kiểm tra quy tắc chọn sản phẩm (video nhiều SP: test_multi.py)
     _seed(ses)
     plan = plan_day(ses, D, settings)
     assert plan.created == {"bep01": 3, "tong01": 3}
