@@ -8,7 +8,8 @@ from backend.core.config import Settings
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data", output_dir=tmp_path / "output", _env_file=None)
+    # warmup_days=0: test cũ không bị giới hạn kênh mới; test warmup tự đặt lại
+    return Settings(data_dir=tmp_path / "data", output_dir=tmp_path / "output", warmup_days=0, _env_file=None)
 
 
 @pytest.fixture

@@ -40,6 +40,8 @@
   .pill.rejected, .pill.failed { color:var(--bad); border-color:var(--bad); }
   .row { display:flex; flex-wrap:wrap; gap:6px; }
   .row input { flex:1; min-width:0; }
+  .slot { font-weight:700; font-variant-numeric:tabular-nums; }
+  .hint { font-size:13px; color:var(--muted); background:var(--bg); border-radius:8px; padding:6px 8px; }
   .err { color:var(--bad); font-size:13px; word-break:break-word; }
   .empty { color:var(--muted); padding:40px 0; text-align:center; }
   #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:8px 14px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
@@ -142,9 +144,10 @@ function card(v) {
     </div>`;
   }
   return `<div class="card">${media}<div class="body">
-    <div><span class="pill ${esc(v.status)}">${esc(STATUS_VI[v.status] || v.status)}</span> <span class="meta">${esc(v.channel)} · ${esc(v.platform)} · v${id}</span></div>
+    <div><span class="pill ${esc(v.status)}">${esc(STATUS_VI[v.status] || v.status)}</span> ${v.post_slot ? `<span class="slot">${esc(v.post_slot)}</span>` : ""} <span class="meta">${esc(v.channel)} · ${esc(v.platform_name)} · v${id}</span></div>
     <div class="name">${esc(v.product)}</div>
     <div class="meta">${money(v.price_vnd)} · ${esc(v.template)} · ${v.short_link ? "có link" : "chưa có short link"}</div>
+    ${["queued", "approved"].includes(v.status) ? `<div class="hint">🔗 ${esc(v.link_hint)}<br>🤖 ${esc(v.ai_label)}</div>` : ""}
     ${v.reject_reason ? `<div class="err">Bỏ: ${esc(v.reject_reason)}</div>` : ""}
     ${v.error ? `<div class="err">${esc(v.error)}</div>` : ""}
     ${actions}

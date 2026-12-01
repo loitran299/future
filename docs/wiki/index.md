@@ -26,6 +26,7 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 - [cli](modules/cli.md) — lệnh `aff`, chạy đêm bằng Task Scheduler, API; việc mỗi ngày khi chưa có Open API. `partial`
 - [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
 - [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
+- [platforms](modules/platforms.md) — caption/hashtag/CTA/giờ vàng/nhãn AI theo nền tảng, rải giờ đăng. `done`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`
 - [muse-client](modules/muse-client.md) — MuseClient, ghi muse_usage, đo quota. `partial`
 - [tests](modules/tests.md) — test hiện có. `done`
