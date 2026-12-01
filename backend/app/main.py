@@ -1,15 +1,26 @@
-"""FastAPI: hiện mới có API đọc dữ liệu; UI duyệt/đăng làm ở tuần 3."""
+"""FastAPI: UI duyệt/đăng (`/`) và API đọc/ghi cho UI.
+
+Chạy bằng `aff serve`, mở http://127.0.0.1:8100 trên máy chạy hệ thống.
+"""
 
 from contextlib import asynccontextmanager
 from datetime import date
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
 from sqlmodel import Session, select
 
+from backend.core.config import get_settings
 from backend.core.db import init_db, make_engine
 from backend.core.models import AffiliateLink, Channel, Product, Video
+from backend.links.files import export_daily_links, export_to_convert, import_short_links
+from backend.pipeline.runner import queue_ready
+from backend.review import service
+from backend.review.service import REJECT_REASONS, ReviewError
 
 engine = make_engine()
+STATIC = Path(__file__).parent / "static"
 
 
 @asynccontextmanager
@@ -19,6 +30,20 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="future — affiliate Shopee", lifespan=lifespan)
+
+
+def _do(fn):
+    """Chạy một thao tác duyệt; lỗi nghiệp vụ trả 400 với thông báo tiếng Việt."""
+    try:
+        with Session(engine) as s:
+            return fn(s)
+    except ReviewError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.get("/", response_class=HTMLResponse)
+def review_page() -> str:
+    return (STATIC / "review.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")
@@ -52,3 +77,66 @@ def day_videos(run_date: date) -> list[dict]:
             {"video_id": v.id, "status": v.status, "channel": c.code, "subid": l.subid, "short_link": l.short_link, "product": p.name}
             for v, l, p, c in rows
         ]
+
+
+# ---- API cho UI duyệt/đăng ----
+
+@app.get("/api/review/{run_date}")
+def review_day(run_date: date, channel: str | None = None) -> dict:
+    with Session(engine) as s:
+        return {
+            "date": run_date.isoformat(),
+            "reasons": REJECT_REASONS,
+            "summary": service.day_summary(s, run_date),
+            "videos": service.list_day(s, get_settings(), run_date, channel or None),
+        }
+
+
+@app.post("/api/videos/{video_id}/approve")
+def approve(video_id: int) -> dict:
+    return {"status": str(_do(lambda s: service.approve(s, video_id)).status)}
+
+
+@app.post("/api/videos/{video_id}/reject")
+def reject(video_id: int, reason: str = Body(embed=True)) -> dict:
+    return {"status": str(_do(lambda s: service.reject(s, video_id, reason)).status)}
+
+
+@app.post("/api/videos/{video_id}/posted")
+def posted(video_id: int, url: str = Body(embed=True)) -> dict:
+    return {"status": "posted", "url": _do(lambda s: service.mark_posted(s, video_id, url)).url}
+
+
+@app.post("/api/videos/{video_id}/pinned")
+def pinned(video_id: int, pinned: bool = Body(True, embed=True)) -> dict:
+    return {"comment_pinned": _do(lambda s: service.set_comment_pinned(s, video_id, pinned)).comment_pinned}
+
+
+@app.get("/api/videos/{video_id}/file/{name}")
+def video_file(video_id: int, name: str, download: bool = False) -> FileResponse:
+    path = _do(lambda s: service.media_file(s, get_settings(), video_id, name))
+    filename = f"v{video_id}_{name}" if download else None
+    return FileResponse(path, filename=filename, content_disposition_type="attachment" if download else "inline")
+
+
+@app.get("/api/days/{run_date}/links-to-convert")
+def links_to_convert(run_date: date) -> FileResponse:
+    """CSV các subid còn thiếu short link, để tạo link trên trang Shopee Affiliate."""
+    with Session(engine) as s:
+        path = export_to_convert(s, run_date, get_settings().output_dir / f"{run_date:%Y-%m-%d}")
+    if path is None:
+        raise HTTPException(404, "Mọi video của ngày đã có short link.")
+    return FileResponse(path, filename=path.name)
+
+
+@app.post("/api/days/{run_date}/links")
+def upload_links(run_date: date, csv: str = Body(embed=True)) -> dict:
+    """Nhập CSV short link (cột subid + short link), rồi đưa video đã ghép xong vào hàng chờ."""
+    settings = get_settings()
+    with Session(engine) as s:
+        try:
+            n, missing = import_short_links(s, csv)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        export_daily_links(s, run_date, settings.output_dir / f"{run_date:%Y-%m-%d}")
+    return {"updated": n, "missing": missing, "queued": queue_ready(engine, run_date, settings)}

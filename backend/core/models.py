@@ -1,6 +1,6 @@
 """Bảng dữ liệu (docs/wiki/architecture/data-model.md).
 
-Bảng `commissions` và `posts` sẽ thêm ở tuần 3–4 khi làm duyệt/đăng và đối soát.
+Bảng `commissions` sẽ thêm ở tuần 4 khi làm đối soát.
 """
 
 from datetime import date, datetime, timezone
@@ -70,6 +70,7 @@ class Video(SQLModel, table=True):
     template: str = ""  # mẫu kịch bản
     attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
+    reject_reason: str = ""  # lý do người duyệt bỏ video (sai sản phẩm, giọng lỗi, nhàm...)
     workdir: str = ""  # thư mục chứa file của video (tương đối với AFF_OUTPUT_DIR)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
@@ -81,6 +82,18 @@ class AffiliateLink(SQLModel, table=True):
     product_id: int = Field(foreign_key="product.id", index=True)
     subid: str = Field(unique=True, index=True)
     short_link: str = ""  # trống cho tới khi nhập từ trang Shopee Affiliate / Open API
+    created_at: datetime = Field(default_factory=_now)
+
+
+class Post(SQLModel, table=True):
+    """Một bài đã đăng tay của một video (mỗi video đăng đúng một kênh, một lần)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    video_id: int = Field(foreign_key="video.id", unique=True)
+    channel_id: int = Field(foreign_key="channel.id", index=True)
+    url: str = ""  # URL bài trên nền tảng, người dán vào UI
+    posted_at: datetime = Field(default_factory=_now, index=True)
+    comment_pinned: bool = False  # đã dán và ghim comment link dưới bài chưa
     created_at: datetime = Field(default_factory=_now)
 
 

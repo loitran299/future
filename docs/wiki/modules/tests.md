@@ -1,9 +1,9 @@
 ---
 title: Test
-summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, CLI đầu-cuối, API, link wiki.
+summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, sản xuất video, duyệt/đăng, chạy đêm, CLI đầu-cuối, API, link wiki.
 status: done
-sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_wiki_links.py]
-updated: 2026-11-30
+sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_wiki_links.py]
+updated: 2026-12-01
 ---
 
 # Test
@@ -16,6 +16,7 @@ updated: 2026-11-30
 | `test_links.py` | subid, quy tắc plan_day (ngách, không lặp, 14 ngày), xuất/nhập link |
 | `test_muse.py` | chat JSON, ghi lỗi, job video, công thức đo quota, probe với bridge giả |
 | `test_production.py` | parse kịch bản, xoay mẫu, chia đoạn + ASS, chạy cả luồng với Muse giả và ffmpeg thật, retry → failed, migration thêm cột |
+| `test_review.py` | `queue_ready` cần short link, quy tắc duyệt/bỏ/đăng/ghim, chỉ phục vụ video.mp4/thumb.jpg, API UI + nhập link, `aff night` khi Muse lỗi |
 | `test_cli.py` | luồng CLI import → channel → plan → import-links; API `/health` |
 | `test_wiki_links.py` | link wiki không gãy, trang nào cũng có trong index và có summary |
 

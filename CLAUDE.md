@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. Đang ở **tuần 2**: đã có săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (`aff make`); chưa có UI duyệt/đăng và đối soát. Cần `ffmpeg` trong PATH.
+Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. Đang ở **tuần 3**: đã có săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (`aff make`), chạy đêm (`aff night`), UI duyệt/đăng (`aff serve`); chưa có đối soát. Cần `ffmpeg` trong PATH.
 
 ## Đọc ngữ cảnh (tiết kiệm token)
 
@@ -18,7 +18,7 @@ aff -h                    # các lệnh: import-products, channel-add, plan-day,
 
 ## Cấu trúc
 
-`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI · `backend/cli.py` · `tests/`.
+`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/review` duyệt/đăng · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI + UI (`static/review.html`) · `scripts/` chạy đêm Windows · `backend/cli.py` · `tests/`.
 
 ## Repo liên quan
 

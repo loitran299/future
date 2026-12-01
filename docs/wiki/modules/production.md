@@ -19,6 +19,8 @@ updated: 2026-12-01
 | ghép video | media_ready → composed | `video.mp4`, `thumb.jpg`, `subs.ass`, `caption.txt` |
 | hàng chờ | composed → queued (chỉ khi đã có short link) | `link.txt`, `comment.txt` |
 
+`queue_ready(engine, ngày, settings)` đưa mọi video `composed` đã có short link vào hàng chờ mà không gọi Muse; `import-links`, `night` và nút nhập link trên UI đều gọi hàm này.
+
 - Lỗi một bước: `attempts += 1`, ghi `error`; đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. `--retry-failed` đưa về bước dở dựa vào file đã có.
 - Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song. Mỗi bước chạy trong `no_autoflush` và chỉ commit sau khi xong, để không giữ khóa ghi SQLite suốt lúc chờ Muse (lỗi "database is locked" lần chạy thật đầu tiên 01/12).
 - File đã có thì không làm lại, nên chạy lại không tốn thêm lượt Muse.

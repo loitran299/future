@@ -228,3 +228,6 @@ output/
 *.db
 *.db-wal
 *.db-shm
+
+# Nhật ký chạy đêm
+logs/
