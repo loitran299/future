@@ -7,6 +7,7 @@ Clip AI lỗi hoặc bị chấm thấp thì bỏ, bước ghép sẽ dùng ản
 import json
 import logging
 import re
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -24,6 +25,24 @@ QC_QUESTION = (
     "Sản phẩm trong ảnh 2 có giữ đúng hình dạng, màu sắc, chi tiết như ảnh 1 không, và khung hình có bị méo, lỗi chữ, lỗi tay người không? "
     'Chấm từ 1 (sai hẳn) đến 10 (giống hệt, đẹp). Trả JSON {"score": n, "reason": "..."}'
 )
+
+
+# Muse báo tài khoản/khu vực không được tạo video là lỗi lâu dài: gặp một lần thì cả lần chạy
+# (mọi video song song) bỏ clip AI, dùng ảnh thật zoom/pan, khỏi mất vài phút chờ mỗi clip.
+_VIDEO_BLOCKED_MARKERS = ("country or region", "lasting restriction", "not available for this account", "not available for your account")
+_video_blocked = threading.Event()
+_video_blocked_reason = ""
+
+
+def video_blocked_error(message: str) -> bool:
+    m = message.lower()
+    return any(k in m for k in _VIDEO_BLOCKED_MARKERS)
+
+
+def reset_video_block() -> None:
+    global _video_blocked_reason
+    _video_blocked.clear()
+    _video_blocked_reason = ""
 
 
 @dataclass
@@ -99,16 +118,24 @@ def make_media(
         tts.synthesize(script.voice_text, voice, instructions=f"{voice_style}. Đọc đúng nguyên văn, không thêm bớt chữ.")
     media.voice = voice.name
 
+    global _video_blocked_reason
     for i in range(ai_clips):
         name = f"clip_{i + 1}.mp4"
         clip = workdir / name
         source = workdir / media.images[i % len(media.images)]
         if not clip.exists():
+            if _video_blocked.is_set():
+                media.rejected.append({"clip": name, "reason": f"bỏ qua: Muse đang chặn tạo video ({_video_blocked_reason})"})
+                continue
             prompt = script.scene_prompts[i] if i < len(script.scene_prompts) else script.scene_prompts[-1]
             try:
                 video.generate_video(I2VRequest(image=source, prompt=prompt, seconds=clip_seconds, size="720x1280"), clip)
             except MuseError as e:
                 media.rejected.append({"clip": name, "reason": f"lỗi tạo clip: {e}"})
+                if video_blocked_error(str(e)) and not _video_blocked.is_set():
+                    _video_blocked_reason = str(e)[:150]
+                    _video_blocked.set()
+                    log.warning("Muse không cho tạo video (tài khoản/khu vực): bỏ clip AI cho cả lần chạy này")
                 continue
         if vlm is not None:
             try:

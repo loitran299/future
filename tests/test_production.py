@@ -143,7 +143,7 @@ def test_failure_counts_attempts(tmp_path, settings):
         def complete(self, messages, json_mode=False):
             return "không phải json"
 
-    settings = settings.model_copy(update={"max_attempts": 2})
+    settings = settings.model_copy(update={"max_attempts": 2, "retry_wait_s": 0})
     engine = create_engine(f"sqlite:///{tmp_path / 'db.sqlite'}", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
@@ -152,10 +152,37 @@ def test_failure_counts_attempts(tmp_path, settings):
         s.commit()
         plan_day(s, D, settings)
     mk = lambda: Providers(BadLLM(), FakeVideo(), FakeTTS(), None)  # noqa: E731
-    assert run_day(engine, D, settings, mk, log_fn=lambda m: None) == {"planned": 1}
+    # thử lại ngay trong một lần chạy, hết lượt thì failed
     assert run_day(engine, D, settings, mk, log_fn=lambda m: None) == {"failed": 1}
     with Session(engine) as s:
-        assert "kịch bản" in s.exec(select(Video)).one().error
+        v = s.exec(select(Video)).one()
+        assert "kịch bản" in v.error and v.attempts == 2
+
+
+def test_transient_error_retried_same_run(tmp_path, settings):
+    calls = {"n": 0}
+
+    class FlakyTTS(FakeTTS):
+        def synthesize(self, text, out, instructions=""):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise RuntimeError("muse-bridge 502 no_audio")
+            return super().synthesize(text, out, instructions)
+
+    settings = settings.model_copy(update={"retry_wait_s": 0, "ai_clips": 0})
+    engine = create_engine(f"sqlite:///{tmp_path / 'db.sqlite'}", connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(engine)
+    img = tmp_path / "a.jpg"
+    img.write_bytes(b"jpg")  # ảnh trên máy: chỉ cần chép được, không ghép video ở test này
+    with Session(engine) as s:
+        s.add(Product(url="u", name="Nồi chiên không dầu", price_vnd=100000, score=1, image_urls=str(img)))
+        s.add(Channel(code="c1", platform="tiktok", daily_quota=1))
+        s.commit()
+        plan_day(s, D, settings)
+    mk = lambda: Providers(FakeLLM(), FakeVideo(), FlakyTTS(), None)  # noqa: E731
+    run_day(engine, D, settings, mk, log_fn=lambda m: None)
+    assert calls["n"] == 2  # lỗi giọng lần 1, thử lại ngay và qua
+    assert list((settings.output_dir).rglob("media.json"))
 
 
 def test_migration_adds_columns(tmp_path):
@@ -205,3 +232,30 @@ def test_step_does_not_hold_write_lock(tmp_path, settings):
         assert v.error is None or "kịch bản" not in v.error, v.error
         assert v.template and v.workdir
     assert counts
+
+
+def test_video_region_block_skips_later_clips(tmp_path):
+    from backend.providers.muse import MuseError
+
+    class Blocked:
+        calls = 0
+
+        def generate_video(self, req, out):
+            Blocked.calls += 1
+            raise MuseError(502, "no_video", "Video generation isn't available for this account in your country or region")
+
+    class SilentTTS:
+        def synthesize(self, text, out, instructions=""):
+            out.write_bytes(b"mp3")
+
+    img = tmp_path / "a.jpg"
+    img.write_bytes(b"jpg")
+    script = Script(hook="h", lines=["a"], caption="c", hashtags=[], comment="", scene_prompts=["p"], template="pov")
+    generate.reset_video_block()
+    m1 = generate.make_media(script, [str(img)], tmp_path / "v1", Blocked(), SilentTTS(), None,
+                             ai_clips=2, clip_seconds=3, qc_min_score=6, voice_style="")
+    m2 = generate.make_media(script, [str(img)], tmp_path / "v2", Blocked(), SilentTTS(), None,
+                             ai_clips=2, clip_seconds=3, qc_min_score=6, voice_style="")
+    generate.reset_video_block()
+    assert Blocked.calls == 1  # gặp lỗi khu vực một lần thì bỏ clip AI cho phần còn lại
+    assert not m1.clips and not m2.clips and "bỏ qua" in m2.rejected[0]["reason"]
