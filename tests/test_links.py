@@ -24,9 +24,11 @@ def _seed(ses):
     for i in range(6):
         cat = "Nhà cửa & Đời sống" if i < 4 else "Điện thoại"
         ses.add(Product(url=f"https://shopee.vn/product/1/{i}", name=f"SP{i}", price_vnd=100000, commission_rate=0.1, category=cat, score=10 - i))
-    ses.add(Channel(code="bep01", platform="tiktok", niche="nhà cửa", daily_quota=3))
-    ses.add(Channel(code="tong01", platform="shopee_video", daily_quota=5))
-    ses.add(Channel(code="off01", platform="facebook", daily_quota=5, enabled=False))
+    # Kênh đã qua thời gian nuôi trước ngày D, để kết quả không phụ thuộc ngày chạy test.
+    old = date(2026, 10, 1)
+    ses.add(Channel(code="bep01", platform="tiktok", niche="nhà cửa", daily_quota=3, started_on=old))
+    ses.add(Channel(code="tong01", platform="shopee_video", daily_quota=5, started_on=old))
+    ses.add(Channel(code="off01", platform="facebook", daily_quota=5, enabled=False, started_on=old))
     ses.commit()
 
 
