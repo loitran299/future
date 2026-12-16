@@ -3,7 +3,7 @@ title: Test
 summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, sản xuất video, duyệt/đăng, chạy đêm, đối soát, CLI đầu-cuối, API, link wiki.
 status: done
 sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_channel_kit.py, tests/test_ops.py, tests/test_hooks.py, tests/test_dedup.py, tests/test_wiki_links.py]
-updated: 2026-12-01
+updated: 2026-12-16
 ---
 
 # Test

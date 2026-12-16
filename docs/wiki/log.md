@@ -1,11 +1,12 @@
 ---
 title: Nhật ký wiki
 summary: Mỗi lần sửa wiki thêm 1 dòng (mới nhất ở trên). Đọc để biết trang nào vừa đổi.
-updated: 2026-12-01
+updated: 2026-12-16
 ---
 
 # Nhật ký
 
+- 2026-12-16 — Sửa `test_links.py` phụ thuộc ngày chạy: kênh mẫu có `started_on` cố định để không rơi vào thời gian nuôi kênh.
 - 2026-12-01 — Chạy thử 5 video: thử lại ngay trong lần chạy khi một bước lỗi (`AFF_RETRY_WAIT_S`); bỏ clip AI cả lần chạy khi Muse chặn tạo video theo khu vực.
 - 2026-12-01 — Kiểm tra video trùng giữa các kênh (`ops/dedup.py`, `AFF_DEDUP_CHECK`, `videos.frame_hash`/`dup_of`, cảnh báo trên trang duyệt).
 - 2026-12-01 — Phụ đề từng từ kiểu karaoke (`AFF_WORD_SUBS`, `word_chunks`, màu `highlight` theo phong cách).
