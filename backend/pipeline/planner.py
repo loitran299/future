@@ -35,10 +35,14 @@ def _matches(niche: str, category: str) -> bool:
 
 
 def effective_quota(channel: Channel, run_date: date, settings: Settings) -> int:
-    """Số bài/ngày của kênh; kênh còn trong thời gian nuôi (warmup) thì bị giới hạn."""
+    """Số bài/ngày của kênh; kênh đang nuôi (warmup) hoặc vừa bị nhắc vi phạm thì bị giới hạn, tạm nghỉ thì 0."""
+    if channel.paused_until and run_date <= channel.paused_until:
+        return 0
     start = channel.started_on or channel.created_at.date()
     if (run_date - start).days < settings.warmup_days:
         return min(channel.daily_quota, settings.warmup_quota)
+    if channel.slow_until and run_date <= channel.slow_until:
+        return min(channel.daily_quota, 1)
     return channel.daily_quota
 
 

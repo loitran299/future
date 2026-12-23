@@ -8,10 +8,12 @@ bước dở. Lỗi: tăng `attempts`, ghi `error`; quá `max_attempts` thì `fa
 """
 
 import logging
+import threading
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from sqlmodel import Session, select
 from backend.compose.styles import style_for
 from backend.compose.video import ComposeOptions, compose, pick_music
 from backend.content.platforms import format_caption, get_platform, parse_hours, spread_slots
+from backend.content.templates import BY_KEY
 from backend.content.script import Script, video_extras, write_script
 from backend.pipeline.planner import effective_quota
 from backend.core.config import Settings
@@ -28,6 +31,7 @@ from backend.core.models import AffiliateLink, Channel, Product, Video, VideoIte
 from backend.media.generate import Media, make_media, reset_video_block
 from backend.media.ffmpeg import FFmpegError
 from backend.ops.dedup import find_similar, frame_hash
+from backend.ops.lock import run_lock
 from backend.ops.qc import check_video
 from backend.providers.base import LLMProvider, TTSProvider, VideoGenProvider, VLMProvider
 
@@ -42,6 +46,15 @@ class Providers:
     video: VideoGenProvider
     tts: TTSProvider
     vlm: VLMProvider | None
+
+
+@dataclass
+class Gates:
+    """Giới hạn đồng thời tách riêng: chờ Muse không chiếm chỗ của FFmpeg và ngược lại."""
+
+    muse: AbstractContextManager = field(default_factory=nullcontext)
+    render: AbstractContextManager = field(default_factory=nullcontext)
+    should_stop: Callable[[], bool] = lambda: False
 
 
 def workdir_for(settings: Settings, video: Video, channel: Channel) -> Path:
@@ -111,7 +124,9 @@ def assign_slot(session: Session, video: Video, channel: Channel, quota: int | N
     return slots[min(rank, len(slots) - 1)] if slots else ""
 
 
-def process_video(engine: Engine, video_id: int, settings: Settings, p: Providers, log_fn: Callable[[str], None] = print) -> VideoStatus:
+def process_video(engine: Engine, video_id: int, settings: Settings, p: Providers, log_fn: Callable[[str], None] = print,
+                  gates: Gates | None = None) -> VideoStatus:
+    gates = gates or Gates()
     with Session(engine) as s:
         v = s.get(Video, video_id)
         ch = s.get(Channel, v.channel_id)
@@ -123,15 +138,19 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
         s.commit()  # ghi ngay để không còn thay đổi chờ flush khi vào bước dài
         tag = f"[{ch.code} v{v.id}]"
 
-        def step(name: str, fn: Callable[[], VideoStatus]) -> bool:
+        def step(name: str, fn: Callable[[], VideoStatus], gate: AbstractContextManager | None = None) -> bool:
             # Thử lại ngay trong lần chạy này (Muse hay lỗi thoáng qua, vd không trả âm thanh),
             # để chạy đêm không bỏ dở video tới tận đêm sau. Hết lượt thì video `failed`.
             while True:
                 try:
-                    # Không autoflush trong lúc gọi Muse (có thể mất vài phút): nếu flush giữa chừng,
-                    # SQLite giữ khóa ghi suốt bước đó và các video song song bị "database is locked".
-                    with s.no_autoflush:
-                        status = fn()
+                    with gate or nullcontext():
+                        # người bấm Dừng khi video còn đang chờ tới lượt: giữ nguyên bước, lần sau làm tiếp
+                        if gate is not None and gates.should_stop():
+                            return False
+                        # Không autoflush trong lúc gọi Muse (có thể mất vài phút): nếu flush giữa chừng,
+                        # SQLite giữ khóa ghi suốt bước đó và các video song song bị "database is locked".
+                        with s.no_autoflush:
+                            status = fn()
                     v.status = status
                     v.attempts, v.error = 0, None
                     ok = True
@@ -147,11 +166,12 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
                 s.commit()
                 if ok or v.status == VideoStatus.FAILED:
                     return ok
-                time.sleep(settings.retry_wait_s * v.attempts)
+                time.sleep(settings.retry_wait_s * 2 ** (v.attempts - 1))
 
         if v.status in (VideoStatus.PLANNED, VideoStatus.LINK_READY):
             n = settings.ai_clips
-            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1), settings.hook_variants), VideoStatus.SCRIPTED)[1]):
+            if not step("kịch bản", lambda: (write_script(s, p.llm, v, wd, max(n, 1), settings.hook_variants, settings.sale_lead_days),
+                                     VideoStatus.SCRIPTED)[1], gates.muse):
                 return v.status
             log_fn(f"{tag} xong kịch bản ({v.template})")
 
@@ -166,7 +186,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
                 )
                 return VideoStatus.MEDIA_READY
 
-            if not step("hình + giọng", media_step):
+            if not step("hình + giọng", media_step, gates.muse):
                 return v.status
             log_fn(f"{tag} xong hình + giọng")
 
@@ -174,7 +194,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
             script, media = Script.load(wd / "script.json"), Media.load(wd / "media.json")
             opts = ComposeOptions(
                 width=settings.video_width, height=settings.video_height, clip_seconds=settings.clip_seconds,
-                font_name=settings.font_name, music=pick_music(settings.music_dir, v.id), music_volume=settings.music_volume,
+                font_name=settings.font_name, music=pick_music(settings.music_dir, v.id, BY_KEY[v.template].mood if v.template in BY_KEY else ""), music_volume=settings.music_volume,
                 cta_text=get_platform(ch.platform).cta, style=style_for(ch.video_style, ch.code), word_subs=settings.word_subs,
             )
             extras = video_extras(s, v.id)
@@ -194,7 +214,7 @@ def process_video(engine: Engine, video_id: int, settings: Settings, p: Provider
                         log.warning("v%s: không tính được mã khung hình: %s", v.id, e)
                 return VideoStatus.COMPOSED
 
-            if not step("ghép video", compose_step):
+            if not step("ghép video", compose_step, gates.render):
                 return v.status
             log_fn(f"{tag} xong video: {wd / 'video.mp4'}")
 
@@ -216,8 +236,18 @@ def run_day(
     limit: int | None = None,
     video_ids: list[int] | None = None,
     log_fn: Callable[[str], None] = print,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> dict[str, int]:
-    """Làm mọi video chưa xong của ngày, song song `workers` video. Trả số video theo trạng thái."""
+    """Làm mọi video chưa xong của ngày. Trả số video theo trạng thái.
+
+    `workers` video gọi Muse cùng lúc, thêm `render_concurrency` video ghép cùng lúc. Mỗi lúc chỉ một
+    lần chạy (khóa file), để chạy đêm và nút trên web không làm trùng một video.
+    """
+    with run_lock(settings.data_dir):
+        return _run_day(engine, run_date, settings, make_providers, workers, limit, video_ids, log_fn, should_stop)
+
+
+def _run_day(engine, run_date, settings, make_providers, workers, limit, video_ids, log_fn, should_stop) -> dict[str, int]:
     reset_video_block()  # mỗi lần chạy thử lại tạo video AI, phòng Muse đã mở lại
     with Session(engine) as s:
         q = select(Video.id).where(Video.status.in_(TODO))
@@ -227,8 +257,10 @@ def run_day(
         ids = ids[:limit]
     log_fn(f"Có {len(ids)} video cần làm.")
     counts: dict[str, int] = {}
-    with ThreadPoolExecutor(max_workers=max(1, workers or settings.workers)) as pool:
-        futs = [pool.submit(process_video, engine, vid, settings, make_providers(), log_fn) for vid in ids]
+    n_muse, n_render = max(1, workers or settings.workers), max(1, settings.render_concurrency)
+    gates = Gates(threading.BoundedSemaphore(n_muse), threading.BoundedSemaphore(n_render), should_stop)
+    with ThreadPoolExecutor(max_workers=n_muse + n_render) as pool:
+        futs = [pool.submit(process_video, engine, vid, settings, make_providers(), log_fn, gates) for vid in ids]
         for f in as_completed(futs):
             st = str(f.result())
             counts[st] = counts.get(st, 0) + 1

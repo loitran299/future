@@ -15,11 +15,13 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from backend.core.models import AffiliateLink, Channel, Product, Video, VideoItem, VideoStatus
+from backend.links.subid import normalize_subid, sub_ids
 from backend.sourcing.csv_source import _key, canonical_url
 
-_SUBID_COLS = {"subid", "subid1", "sub_id", "subids"}
-_LINK_COLS = {"shortlink", "link", "affiliatelink", "linkrutgon", "customlink", "linkaffiliate"}
-_URL_COLS = {"producturl", "linksanpham", "productlink", "originallink", "linkgoc"}
+_SUBID_COLS = {"subid", "subids"}
+_SUBID_PARTS = [f"subid{i}" for i in range(1, 6)]  # file Shopee: mỗi phần một cột
+_LINK_COLS = {"shortlink", "link", "affiliatelink", "linkrutgon", "customlink", "linkaffiliate", "lienketchuyendoi", "lienketrutgon"}
+_URL_COLS = {"producturl", "linksanpham", "productlink", "originallink", "linkgoc", "lienketgoc"}
 
 
 def _items(session: Session, run_date: date) -> list[tuple[VideoItem, Product, AffiliateLink, Channel]]:
@@ -56,11 +58,11 @@ def export_to_convert(session: Session, run_date: date, out_dir: Path) -> Path |
     path = out_dir / f"links_to_convert_{run_date:%Y-%m-%d}.csv"
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["subid", "product_url", "product_name", "channel", "short_link"])
+        w.writerow(["subid", "product_url", "product_name", "channel", "sub_id1", "sub_id2", "sub_id3", "short_link"])
         for video, link, product, channel in rows:
-            w.writerow([link.subid, product.url, product.name, channel.code, ""])
+            w.writerow([link.subid, product.url, product.name, channel.code, *sub_ids(link.subid), ""])
         for item, product, link, channel in extra:
-            w.writerow([link.subid, product.url, product.name, channel.code, ""])
+            w.writerow([link.subid, product.url, product.name, channel.code, *sub_ids(link.subid), ""])
     return path
 
 
@@ -68,14 +70,16 @@ def import_short_links(session: Session, text: str) -> tuple[int, list[str]]:
     """Nhập CSV có cột subid và short link. Trả (số link cập nhật, danh sách subid không tìm thấy)."""
     reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
     cols = reader.fieldnames or []
-    sub_col = next((c for c in cols if _key(c) in {_key(x) for x in _SUBID_COLS}), None)
+    sub_col = next((c for c in cols if _key(c) in _SUBID_COLS), None)
+    part_cols = [c for k in _SUBID_PARTS for c in cols if _key(c) == k]
     link_col = next((c for c in cols if _key(c) in {_key(x) for x in _LINK_COLS}), None)
     url_col = next((c for c in cols if _key(c) in _URL_COLS), None)
-    if not sub_col or not link_col:
+    if not (sub_col or part_cols) or not link_col:
         raise ValueError(f"Cần cột subid và cột short link. Các cột đang có: {cols}")
     updated, missing = 0, []
     for rec in reader:
-        subid, url = (rec.get(sub_col) or "").strip(), (rec.get(link_col) or "").strip()
+        raw = "-".join((rec.get(c) or "").strip() for c in ([sub_col] if sub_col else part_cols)).strip("-")
+        subid, url = normalize_subid(raw) or raw, (rec.get(link_col) or "").strip()
         if not subid or not url.startswith("http"):
             continue
         link = session.exec(select(AffiliateLink).where(AffiliateLink.subid == subid)).first()

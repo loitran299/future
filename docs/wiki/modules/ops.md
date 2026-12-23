@@ -2,8 +2,8 @@
 title: Vận hành - doctor, kiểm tra video, báo Telegram
 summary: aff doctor kiểm tra máy (ffmpeg + libass, muse-bridge, ổ đĩa, kênh, sản phẩm, Telegram); QC sau khi ghép (thời lượng, 9:16, có tiếng, im lặng dài); cảnh báo video gần giống nhau giữa các kênh (dHash khung hình); aff night tự kiểm tra trước và báo Telegram khi dừng, lỗi hoặc xong.
 status: done
-sources: [backend/ops/doctor.py, backend/ops/qc.py, backend/ops/dedup.py, backend/cli.py, backend/pipeline/runner.py]
-updated: 2026-12-01
+sources: [backend/pipeline/night.py, backend/ops/doctor.py, backend/ops/qc.py, backend/ops/dedup.py, backend/cli.py, backend/pipeline/runner.py]
+updated: 2026-12-23
 ---
 
 # Vận hành
@@ -18,7 +18,7 @@ updated: 2026-12-01
 | sản phẩm điểm > 0 | 0 | ít hơn 3 × số video/ngày |
 | muse-bridge `GET /v1/models` | không gọi được | |
 | `--deep`: muse chat, giọng đọc | gọi thử lỗi | |
-| nhạc nền, Telegram | | thiếu file nhạc / chưa cấu hình Telegram |
+| nhạc nền, Telegram, Shopee Open API | | thiếu file nhạc / chưa cấu hình |
 
 Có mục LỖI thì lệnh thoát mã 1.
 

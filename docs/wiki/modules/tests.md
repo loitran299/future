@@ -2,8 +2,8 @@
 title: Test
 summary: pytest - nhập CSV/chấm điểm, planner + subid + file link, MuseClient với transport giả, đo quota, sản xuất video, duyệt/đăng, chạy đêm, đối soát, CLI đầu-cuối, API, link wiki.
 status: done
-sources: [tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_channel_kit.py, tests/test_ops.py, tests/test_hooks.py, tests/test_dedup.py, tests/test_wiki_links.py]
-updated: 2026-12-16
+sources: [tests/test_shopee_api.py, tests/test_ops_page.py, tests/test_production.py, tests/conftest.py, tests/test_sourcing.py, tests/test_links.py, tests/test_muse.py, tests/test_cli.py, tests/test_review.py, tests/test_reconcile.py, tests/test_platforms.py, tests/test_styles.py, tests/test_multi.py, tests/test_channel_kit.py, tests/test_ops.py, tests/test_hooks.py, tests/test_dedup.py, tests/test_wiki_links.py]
+updated: 2026-12-23
 ---
 
 # Test
@@ -25,6 +25,8 @@ updated: 2026-12-16
 | `test_ops.py` | doctor (DB, đĩa, muse giả, --deep), QC video (đúng/sai khung/im lặng/không tiếng), chạy đêm báo Telegram khi máy chưa sẵn sàng |
 | `test_hooks.py` | xoay kiểu hook, prompt nhiều hook, chấm chọn hook (kể cả chấm lỗi), lưu kiểu hook |
 | `test_dedup.py` | khoảng cách dHash, hai video cùng hình khác độ phân giải bị nhận là gần giống, bỏ qua video đã bị bỏ |
+| `test_shopee_api.py` | Open API giả: chữ ký, giới hạn tốc độ, săn theo từ khoá, short link 3 sub id, kéo hoa hồng, chạy đêm trọn luồng và khi API hỏng |
+| `test_ops_page.py` | kênh/vi phạm, ngày sale, khóa chạy, dừng giữa chừng, việc nền, sau thuế, nhạc theo tâm trạng + ducking, API `/api/ops` |
 | `test_cli.py` | luồng CLI import → channel → plan → import-links; API `/health` |
 | `test_wiki_links.py` | link wiki không gãy, trang nào cũng có trong index và có summary |
 

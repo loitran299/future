@@ -3,7 +3,7 @@ title: Module sản xuất video
 summary: Kịch bản (Muse JSON, 10 mẫu xoay vòng), hình + giọng (ảnh thật, clip AI từ ảnh, giọng, chấm clip), ghép FFmpeg 9:16 có phụ đề/giá/CTA theo 5 phong cách hình (mỗi kênh một phong cách), runner chạy song song có retry; lệnh aff make.
 status: partial
 sources: [backend/content/templates.py, backend/content/script.py, backend/media/generate.py, backend/media/ffmpeg.py, backend/compose/video.py, backend/pipeline/runner.py, backend/content/platforms.py, backend/compose/styles.py, backend/ops/qc.py, backend/content/hooks.py]
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Module sản xuất video
@@ -21,8 +21,8 @@ updated: 2026-12-01
 
 `queue_ready(engine, ngày, settings)` đưa mọi video `composed` đã có short link vào hàng chờ mà không gọi Muse; `import-links`, `night` và nút nhập link trên UI đều gọi hàm này.
 
-- Lỗi một bước: `attempts += 1`, ghi `error`, rồi thử lại ngay trong cùng lần chạy (chờ `AFF_RETRY_WAIT_S` × số lần lỗi); đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. Lý do: Muse hay lỗi thoáng qua (vd `no_audio` khi tạo giọng, gặp ở lần chạy thử 01/12), trước đây video bị bỏ dở tới lần chạy sau. `--retry-failed` đưa video `failed` về bước dở dựa vào file đã có.
-- Song song `AFF_WORKERS` video (mỗi luồng một Session + một MuseClient). Nên ≤ số tài khoản Muse chạy song song. Mỗi bước chạy trong `no_autoflush` và chỉ commit sau khi xong, để không giữ khóa ghi SQLite suốt lúc chờ Muse (lỗi "database is locked" lần chạy thật đầu tiên 01/12).
+- Lỗi một bước: `attempts += 1`, ghi `error`, rồi thử lại ngay trong cùng lần chạy (chờ `AFF_RETRY_WAIT_S`, gấp đôi sau mỗi lần lỗi); đủ `AFF_MAX_ATTEMPTS` (3) thì `failed`. Lý do: Muse hay lỗi thoáng qua (vd `no_audio` khi tạo giọng, gặp ở lần chạy thử 01/12), trước đây video bị bỏ dở tới lần chạy sau. `--retry-failed` đưa video `failed` về bước dở dựa vào file đã có.
+- `AFF_WORKERS` video gọi Muse cùng lúc và `AFF_RENDER_CONCURRENCY` video ghép FFmpeg cùng lúc (`Gates`), mỗi luồng một Session + một MuseClient. `AFF_WORKERS` nên ≤ số tài khoản Muse chạy song song. Mỗi bước chạy trong `no_autoflush` và chỉ commit sau khi xong, để không giữ khóa ghi SQLite suốt lúc chờ Muse (lỗi "database is locked" lần chạy thật đầu tiên 01/12).
 - File đã có thì không làm lại, nên chạy lại không tốn thêm lượt Muse.
 - Video `composed` mà chưa có short link: `aff import-links` rồi `aff make` lại.
 
@@ -45,7 +45,7 @@ updated: 2026-12-01
 - Sau khi ghép: kiểm tra video (`AFF_QC_VIDEO`, [ops](ops.md)); không đạt thì bước ghép lỗi, video không vào hàng chờ.
 - Phụ đề từng từ (`AFF_WORD_SUBS`, mặc định bật): mỗi câu cắt thành cụm 1–3 từ (dấu câu kết thúc cụm), chữ to hơn 25%, từ đang đọc tô màu `highlight` của phong cách (ASS `\kf`). Thời gian mỗi từ ước theo số ký tự trên độ dài giọng; chưa căn bằng nhận dạng giọng (whisper) nên có thể lệch nhẹ.
 - Phong cách hình (`compose/styles.py`, `channels.video_style`, trống = chọn cố định theo mã kênh): `classic` (chữ trắng viền đen), `boxed` (hộp vàng giữa màn hình + tiêu đề hook), `clean` (chữ nhỏ, giá góc trái, ảnh lia ngang), `pop` (chữ hồng, hook in hoa), `news` (nền đỏ ở dưới, ảnh lia). Mỗi phong cách đổi cỡ/màu/vị trí phụ đề, giá, CTA, kiểu chuyển động ảnh (zoom/lia) và có hay không tiêu đề hook 2 giây đầu. Font `AFF_FONT_NAME` (Arial).
-- Nhạc nền: ngẫu nhiên một mp3 trong `AFF_MUSIC_DIR`, âm lượng `AFF_MUSIC_VOLUME`.
+- Nhạc nền: một mp3 trong `AFF_MUSIC_DIR/<tâm trạng>` (`vui`, `nhe`, `sang`, `soi`, theo `Template.mood`), không có thì lấy bài ở ngoài. Âm lượng `AFF_MUSIC_VOLUME`, tự nhỏ xuống khi có giọng (`sidechaincompress`).
 
 ## Liên quan
 - [daily-run](../workflows/daily-run.md) · [muse-client](muse-client.md) · [cli](cli.md) · [data-model](../architecture/data-model.md)

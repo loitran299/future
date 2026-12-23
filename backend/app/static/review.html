@@ -56,6 +56,7 @@
     <select id="channel"><option value="">Mọi kênh</option></select>
     <button id="reload">Tải lại</button>
     <a href="/report"><button>Báo cáo hoa hồng</button></a>
+    <a href="/ops"><button>Vận hành</button></a>
     <span class="meta" id="counts"></span>
   </div>
   <div class="tabs" id="tabs"></div>
@@ -138,6 +139,7 @@ function card(v) {
       <button data-act="caption" data-id="${id}">Sao chép caption</button>
       ${v.has_video ? `<a href="/api/videos/${id}/file/video.mp4?download=1"><button>Tải video</button></a>` : ""}
     </div>
+    ${v.ai_labeled ? "" : `<label class="meta"><input type="checkbox" id="ai${id}"> Đã bật nhãn AI khi đăng</label>`}
     <div class="row"><input id="url${id}" placeholder="Dán URL bài đã đăng" value="${esc(v.post_url)}"><button class="primary" data-act="posted" data-id="${id}">Lưu</button></div>
     <div class="row"><button data-act="comment" data-id="${id}">Sao chép comment</button>
       ${v.post_url ? `<label class="meta"><input type="checkbox" data-act="pinned" data-id="${id}" ${v.comment_pinned ? "checked" : ""}> Đã ghim comment</label>` : ""}
@@ -161,7 +163,7 @@ async function act(el) {
     switch (el.dataset.act) {
       case "approve": await api(`/api/videos/${id}/approve`, {}); toast("Đã duyệt v" + id); break;
       case "reject": await api(`/api/videos/${id}/reject`, { reason: $("why" + id).value }); toast("Đã bỏ v" + id); break;
-      case "posted": await api(`/api/videos/${id}/posted`, { url: $("url" + id).value }); toast("Đã lưu URL bài v" + id); break;
+      case "posted": await api(`/api/videos/${id}/posted`, { url: $("url" + id).value, ai_labeled: v.ai_labeled || $("ai" + id).checked }); toast("Đã lưu URL bài v" + id); break;
       case "pinned": await api(`/api/videos/${id}/pinned`, { pinned: el.checked }); toast(el.checked ? "Đã ghi nhận ghim comment" : "Bỏ đánh dấu ghim"); break;
       case "caption": return copy(v.caption, "caption");
       case "comment": return copy(v.comment || v.short_link, "comment");

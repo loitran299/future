@@ -3,7 +3,7 @@ title: Nền tảng đăng và lịch đăng
 summary: Cấu hình từng nền tảng (TikTok, Shopee Video, Reels, Shorts, Instagram, Threads) - caption, hashtag, chỗ để link, CTA, giờ vàng, nhãn AI - nhãn #quangcao, giới hạn bài khi nuôi kênh mới, và cách rải giờ đăng.
 status: done
 sources: [backend/content/platforms.py, backend/pipeline/runner.py, backend/pipeline/planner.py, backend/review/service.py]
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Nền tảng đăng và lịch đăng
@@ -24,7 +24,7 @@ Nền tảng chính: TikTok và Facebook, 1–2 bài/kênh/ngày (Loi chốt 01/
 ## Nhãn quảng cáo và nuôi kênh
 - `AFF_AD_TAG` (mặc định `#quangcao`) luôn đứng đầu hashtag của caption, không tính vào giới hạn: dấu hiệu nhận diện quảng cáo theo Luật Quảng cáo sửa đổi (từ 01/01/2026). Để trống nếu không muốn.
 - Kênh mới: trong `AFF_WARMUP_DAYS` (14) ngày đầu từ `channels.started_on` (trống = ngày thêm kênh) chỉ làm `AFF_WARMUP_QUOTA` (1) video/ngày (`effective_quota`, dùng ở planner và lịch đăng). Đặt ngày bắt đầu: `aff channel-add ... --started-on YYYY-MM-DD`.
-- Nhịp đăng/kênh và nền tảng chính chờ Loi chốt; mọi con số trên đều là cấu hình.
+- Kênh bị ghi vi phạm thì nghỉ hoặc giảm còn 1 video/ngày ([ops-page](ops-page.md)).
 
 ## Dùng ở đâu
 - Kịch bản: prompt nói nền tảng, kiểu caption, độ dài, câu cuối theo `cta`.

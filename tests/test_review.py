@@ -76,7 +76,9 @@ def test_review_flow(ses, settings):
         service.set_comment_pinned(ses, v.id)  # chưa có URL bài
     with pytest.raises(ReviewError):
         service.mark_posted(ses, v.id, "tiktok.com/abc")
-    service.mark_posted(ses, v.id, "https://tiktok.com/@a/video/1")
+    with pytest.raises(ReviewError, match="nhãn AI"):
+        service.mark_posted(ses, v.id, "https://tiktok.com/@a/video/1")
+    service.mark_posted(ses, v.id, "https://tiktok.com/@a/video/1", ai_labeled=True)
     service.mark_posted(ses, v.id, "https://tiktok.com/@a/video/2")  # sửa URL, không tạo bài thứ hai
     assert service.set_comment_pinned(ses, v.id).comment_pinned
     posts = ses.exec(select(Post)).all()
@@ -118,7 +120,7 @@ def test_api_review(tmp_path, monkeypatch):
         assert data["videos"][0]["status"] == "queued" and data["reasons"]
         assert c.post(f"/api/videos/{vid}/approve").json() == {"status": "approved"}
         assert c.post(f"/api/videos/{vid}/posted", json={"url": "nope"}).status_code == 400
-        assert c.post(f"/api/videos/{vid}/posted", json={"url": "https://fb.com/p/1"}).json()["status"] == "posted"
+        assert c.post(f"/api/videos/{vid}/posted", json={"url": "https://fb.com/p/1", "ai_labeled": True}).json()["status"] == "posted"
         assert c.post(f"/api/videos/{vid}/pinned", json={"pinned": True}).json() == {"comment_pinned": True}
         r = c.get(f"/api/videos/{vid}/file/video.mp4?download=1")
         assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]

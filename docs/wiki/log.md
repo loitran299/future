@@ -1,11 +1,12 @@
 ---
 title: Nhật ký wiki
 summary: Mỗi lần sửa wiki thêm 1 dòng (mới nhất ở trên). Đọc để biết trang nào vừa đổi.
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 # Nhật ký
 
+- 2026-12-23 — Hoàn thiện tính năng: Shopee Open API (trang mới modules/shopee-api), trang Vận hành `/ops` (trang mới modules/ops-page), subid tách 3 ô Sub_id, chặn lưu bài khi chưa xác nhận nhãn AI, nhật ký vi phạm, ngày sale, ước tính sau thuế, tách luồng Muse/FFmpeg, nhạc theo tâm trạng + tự nhỏ khi có giọng. Sửa `test_multi.py` phụ thuộc ngày chạy.
 - 2026-12-16 — Sửa `test_links.py` phụ thuộc ngày chạy: kênh mẫu có `started_on` cố định để không rơi vào thời gian nuôi kênh.
 - 2026-12-01 — Chạy thử 5 video: thử lại ngay trong lần chạy khi một bước lỗi (`AFF_RETRY_WAIT_S`); bỏ clip AI cả lần chạy khi Muse chặn tạo video theo khu vực.
 - 2026-12-01 — Kiểm tra video trùng giữa các kênh (`ops/dedup.py`, `AFF_DEDUP_CHECK`, `videos.frame_hash`/`dup_of`, cảnh báo trên trang duyệt).

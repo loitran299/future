@@ -197,7 +197,9 @@ def compose(workdir: Path, script: Script, media: Media, price_vnd: int, o: Comp
         audio = "[1:a]apad[a]"
         if o.music:
             args += ["-stream_loop", "-1", "-i", str(o.music.resolve())]
-            audio = f"[1:a]apad[v1];[2:a]volume={o.music_volume}[m];[v1][m]amix=inputs=2:duration=first:normalize=0[a]"
+            # nhạc tự nhỏ xuống khi có giọng đọc (ducking)
+            audio = (f"[1:a]apad,asplit=2[v1][key];[2:a]volume={o.music_volume}[m0];"
+                     "[m0][key]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[m];[v1][m]amix=inputs=2:duration=first:normalize=0[a]")
         run([*args, "-filter_complex", f"[0:v]ass=subs.ass[v];{audio}", "-map", "[v]", "-map", "[a]",
              "-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-c:a", "aac", "-b:a", "160k",
              "-movflags", "+faststart", "video.mp4"], cwd=workdir)
@@ -208,8 +210,9 @@ def compose(workdir: Path, script: Script, media: Media, price_vnd: int, o: Comp
     return workdir / "video.mp4"
 
 
-def pick_music(music_dir: Path | None, seed: int) -> Path | None:
+def pick_music(music_dir: Path | None, seed: int, mood: str = "") -> Path | None:
+    """Một bài trong `<music_dir>/<mood>`; không có thì lấy bài ở ngoài, rồi mới tới thư mục tâm trạng khác."""
     if not music_dir or not music_dir.is_dir():
         return None
-    files = sorted(music_dir.glob("*.mp3"))
+    files = (sorted((music_dir / mood).glob("*.mp3")) if mood else []) or sorted(music_dir.glob("*.mp3")) or sorted(music_dir.rglob("*.mp3"))
     return random.Random(seed).choice(files) if files else None
