@@ -83,6 +83,7 @@ def list_day(session: Session, settings: Settings, run_date: date, channel_code:
             "error": v.error or "",
             "reject_reason": v.reject_reason,
             "post_url": post.url if post else "",
+            "ai_labeled": bool(post and post.ai_labeled),
             "comment_pinned": bool(post and post.comment_pinned),
         })
     # theo giờ đăng để người đăng làm lần lượt từ sáng tới tối; chưa có giờ thì xếp cuối
@@ -136,8 +137,11 @@ def reject(session: Session, video_id: int, reason: str) -> Video:
     return _save(session, v)
 
 
-def mark_posted(session: Session, video_id: int, url: str) -> Post:
-    """Ghi URL bài đã đăng tay; video chuyển `posted`. Dán lại URL khác thì sửa URL."""
+def mark_posted(session: Session, video_id: int, url: str, ai_labeled: bool = False) -> Post:
+    """Ghi URL bài đã đăng tay; video chuyển `posted`. Dán lại URL khác thì sửa URL.
+
+    Lần đầu phải xác nhận đã bật nhãn nội dung AI (luật và quy định nền tảng, xem platform-rules).
+    """
     v = _get(session, video_id)
     url = url.strip()
     if not url.startswith(("http://", "https://")):
@@ -145,6 +149,9 @@ def mark_posted(session: Session, video_id: int, url: str) -> Post:
     if v.status not in (VideoStatus.QUEUED, VideoStatus.APPROVED, VideoStatus.POSTED):
         raise ReviewError(f"Video v{video_id} đang '{v.status}', cần duyệt trước khi đăng.")
     post = session.exec(select(Post).where(Post.video_id == v.id)).first() or Post(video_id=v.id, channel_id=v.channel_id)
+    post.ai_labeled = post.ai_labeled or ai_labeled
+    if not post.ai_labeled:
+        raise ReviewError("Cần tích 'Đã bật nhãn AI' trước khi lưu bài đăng.")
     post.url = url[:500]
     session.add(post)
     v.status = VideoStatus.POSTED

@@ -24,8 +24,8 @@ def _commissions(session: Session, since: date | None) -> list[Commission]:
     return list(session.exec(q))
 
 
-def totals(session: Session, since: date | None = None) -> dict:
-    """Tổng quan: số đơn, hoa hồng (không tính đơn huỷ), đã xác nhận, phần không khớp subid."""
+def totals(session: Session, since: date | None = None, tax_rate: float = 0.0) -> dict:
+    """Tổng quan: số đơn, hoa hồng (không tính đơn huỷ), đã xác nhận, ước tính sau thuế, phần không khớp subid."""
     t = {"orders": 0, "cancelled": 0, "commission_vnd": 0, "confirmed_vnd": 0, "pending_vnd": 0, "unmatched_vnd": 0, "order_value_vnd": 0}
     orders, cancelled = set(), set()
     for c in _commissions(session, since):
@@ -38,6 +38,7 @@ def totals(session: Session, since: date | None = None) -> dict:
         t["confirmed_vnd" if c.status == CommissionStatus.COMPLETED else "pending_vnd"] += c.commission_vnd
         if c.video_id is None:
             t["unmatched_vnd"] += c.commission_vnd
+    t["net_vnd"] = round(t["commission_vnd"] * (1 - tax_rate))
     t["orders"], t["cancelled"] = len(orders), len(cancelled - orders)
     return t
 
@@ -105,12 +106,13 @@ def vnd(n: int) -> str:
     return f"{n:,}đ".replace(",", ".")
 
 
-def text_report(session: Session, since: date | None, by: str = "channel", top: int = 10) -> str:
+def text_report(session: Session, since: date | None, by: str = "channel", top: int = 10, tax_rate: float = 0.0) -> str:
     """Tóm tắt dạng chữ (in ra CLI hoặc gửi Telegram)."""
-    t = totals(session, since)
+    t = totals(session, since, tax_rate)
     head = f"Hoa hồng từ {since:%d/%m/%Y}" if since else "Hoa hồng từ trước tới nay"
     lines = [
         f"{head}: {vnd(t['commission_vnd'])} từ {t['orders']} đơn (đã xác nhận {vnd(t['confirmed_vnd'])}, chờ {vnd(t['pending_vnd'])}).",
+        *([f"Ước tính thực nhận sau thuế {tax_rate:.0%}: {vnd(t['net_vnd'])}."] if tax_rate else []),
         f"Đơn huỷ: {t['cancelled']}. Không khớp subid: {vnd(t['unmatched_vnd'])}.",
         f"Theo {by}:",
     ]

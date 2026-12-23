@@ -34,7 +34,7 @@ def test_planner_makes_multi_video(settings):
     e = _engine()
     s2 = settings.model_copy(update={"multi_every": 2, "multi_count": 3})
     with Session(e) as s:
-        s.add(Channel(code="bep01", platform="tiktok", daily_quota=3))
+        s.add(Channel(code="bep01", platform="tiktok", daily_quota=3, started_on=date(2026, 1, 1)))
         s.commit()
         _products(s, 8)
         plan = plan_day(s, D, s2)

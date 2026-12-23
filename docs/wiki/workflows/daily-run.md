@@ -3,7 +3,7 @@ title: Luồng chạy đêm
 summary: 6 bước máy làm mỗi đêm - săn SP, link subid, kịch bản, clip + giọng, ghép video, hàng chờ theo kênh. Mỗi bước có trạng thái riêng để chạy lại.
 status: partial
 sources: [backend/pipeline/planner.py, backend/links/files.py, backend/pipeline/runner.py]
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Luồng chạy đêm
@@ -15,7 +15,7 @@ updated: 2026-12-01
 5. **Ghép video.** FFmpeg 9:16, 15–30 giây: clip + giọng + phụ đề + giá + CTA.
 6. **Hàng chờ.** Gán video vào kênh đúng ngách, mỗi kênh một biến thể; đếm đủ số bài/kênh.
 
-Hiện có code: bước 1 (`aff import-products`, CSV), bước 2 (`aff plan-day`, `aff import-links`, xem [links](../modules/links.md)), bước 3–6 (`aff make`, xem [production](../modules/production.md)). Trước khi chạy nên `aff doctor --deep`. Cả đêm một lệnh: `aff night` (tự kiểm tra máy, báo Telegram, xem [ops](../modules/ops.md)) (Task Scheduler qua `scripts/night.ps1`, xem [cli](../modules/cli.md)).
+Hiện có code: bước 1–2 bằng CSV (`aff import-products`, `aff plan-day`, `aff import-links`, xem [links](../modules/links.md)) hoặc tự động qua [Open API](../modules/shopee-api.md), bước 3–6 (`aff make`, xem [production](../modules/production.md)). Trước khi chạy nên `aff doctor --deep`. Cả đêm một nút trên [trang Vận hành](../modules/ops-page.md) hoặc một lệnh: `aff night` (tự kiểm tra máy, báo Telegram, xem [ops](../modules/ops.md)) (Task Scheduler qua `scripts/night.ps1`, xem [cli](../modules/cli.md)).
 
 Lỗi một bước: thử lại, rồi đánh dấu `needs_review`, không làm hỏng cả lô. Tắt máy giữa chừng thì chạy tiếp từ bước dở.
 

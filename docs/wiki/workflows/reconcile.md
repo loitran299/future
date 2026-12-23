@@ -3,14 +3,14 @@ title: Đối soát hoa hồng
 summary: Nhập báo cáo đơn hàng Shopee (CLI hoặc trang /report), khớp subid về video/kênh, báo cáo theo kênh/mẫu/ngành/sản phẩm/video, cộng điểm cho sản phẩm ra đơn, gửi tóm tắt Telegram.
 status: done
 sources: [backend/reconcile/importer.py, backend/reconcile/report.py, backend/reconcile/notify.py, backend/app/static/report.html, backend/sourcing/scoring.py]
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Đối soát hoa hồng
 
 Làm hằng tuần (hoặc hằng ngày khi có đơn):
 
-1. Tải báo cáo đơn hàng (CSV) trên trang Shopee Affiliate (Open API khi có).
+1. Tải báo cáo đơn hàng (CSV) trên trang Shopee Affiliate. Có Open API thì bỏ qua bước 1–2: `aff night` tự kéo, hoặc `aff sync-commissions` ([shopee-api](../modules/shopee-api.md)).
 2. Nhập: `aff import-commissions <file>` hoặc trang **Báo cáo hoa hồng** (`aff serve`, mở `/report`, mục "Nhập báo cáo đơn hàng").
 3. Xem: `aff report [--days 30] [--by channel|template|hook|category|product|video]` hoặc trên trang `/report`.
 4. Gửi tóm tắt: `aff report --telegram` (cần `AFF_TELEGRAM_BOT_TOKEN`, `AFF_TELEGRAM_CHAT_ID` trong `.env` trên máy).
@@ -24,7 +24,7 @@ Làm hằng tuần (hoặc hằng ngày khi có đơn):
 - **Chưa có file thật để đối chiếu** (30/11 chưa có tài khoản). Khi có, thử nhập một file; báo lỗi thiếu cột thì thêm tên cột vào `ALIASES`.
 
 ## Báo cáo (`totals`, `breakdown`, `text_report`)
-- Tổng: hoa hồng không tính đơn huỷ, đã xác nhận, đang chờ, số đơn, đơn huỷ, phần không khớp subid.
+- Tổng: hoa hồng không tính đơn huỷ, ước tính sau thuế (`AFF_TAX_RATE` 10%), đã xác nhận, đang chờ, số đơn, đơn huỷ, phần không khớp subid.
 - Theo nhóm: hoa hồng, đã xác nhận, số đơn, số video đã đăng (`posted`, theo `run_date` trong khoảng), hoa hồng trung bình mỗi video đăng. Nhóm `video` chỉ liệt kê video có đơn.
 - Lọc theo ngày đặt hàng (`--days`, 0 = tất cả).
 

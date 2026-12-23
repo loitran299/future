@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. Đang ở **tuần 4**: đã có săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (`aff make`), chạy đêm (`aff night`), UI duyệt/đăng (`aff serve`), đối soát hoa hồng (`aff import-commissions`, `aff report`, trang `/report`); chưa có Open API Shopee. Cần `ffmpeg` trong PATH.
+Hệ thống affiliate Shopee tự động: săn sản phẩm hot → tạo link subid → làm video ngắn bằng Muse (qua `muse-bridge`) → hàng chờ để người duyệt và đăng lên nhiều kênh → đối soát hoa hồng theo subid. Người vận hành: vợ của Loi. Stack đã chốt: Python 3.12 + FastAPI + SQLite. Đang ở **tuần 4**: đã có săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (`aff make`), chạy đêm (`aff night`), UI duyệt/đăng (`aff serve`), trang Vận hành (`/ops`), đối soát hoa hồng (`aff import-commissions`, `aff report`, trang `/report`), Shopee Open API (`aff hunt`, `make-links`, `sync-commissions`; chưa chạy với tài khoản thật). Cần `ffmpeg` trong PATH.
 
 ## Đọc ngữ cảnh (tiết kiệm token)
 
@@ -18,7 +18,7 @@ aff -h                    # các lệnh: import-products, channel-add, plan-day,
 
 ## Cấu trúc
 
-`backend/core` config/db/models · `backend/sourcing` CSV + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/review` duyệt/đăng · `backend/reconcile` đối soát · `backend/channels` bộ dựng kênh · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI + UI (`static/review.html`) · `scripts/` chạy đêm Windows · `backend/cli.py` · `tests/`.
+`backend/core` config/db/models · `backend/shopee` client Open API · `backend/sourcing` CSV + Open API + chấm điểm · `backend/links` subid + file link · `backend/pipeline` planner + runner + chạy đêm · `backend/content` kịch bản · `backend/media` ảnh/clip/giọng + ffmpeg · `backend/compose` ghép video · `backend/review` duyệt/đăng · `backend/reconcile` đối soát · `backend/channels` bộ dựng kênh + sửa kênh/vi phạm · `backend/providers` Protocol + MuseClient · `backend/quota` đo quota · `backend/app` FastAPI + UI (`static/*.html`) · `scripts/` chạy đêm Windows · `backend/cli.py` · `tests/`.
 
 ## Repo liên quan
 

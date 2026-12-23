@@ -92,10 +92,12 @@ def check_muse(settings: Settings, deep: bool = False, transport: httpx.BaseTran
 def check_misc(settings: Settings) -> list[Check]:
     out = []
     if settings.music_dir is not None:
-        n = len(list(settings.music_dir.glob("*.mp3"))) if settings.music_dir.is_dir() else 0
+        n = len(list(settings.music_dir.rglob("*.mp3"))) if settings.music_dir.is_dir() else 0
         out.append(Check("nhạc nền", "ok" if n else "warn", f"{n} file mp3 ở {settings.music_dir}"))
     tg = bool(settings.telegram_bot_token and settings.telegram_chat_id)
     out.append(Check("Telegram", "ok" if tg else "warn", "đã cấu hình" if tg else "chưa cấu hình: chạy đêm lỗi sẽ không có tin báo"))
+    api = settings.shopee_ready
+    out.append(Check("Shopee Open API", "ok" if api else "warn", "đã có AppID/Secret" if api else "chưa cấu hình: nhập sản phẩm, short link, hoa hồng bằng CSV"))
     return out
 
 

@@ -1,4 +1,4 @@
-"""FastAPI: UI duyệt/đăng (`/`) và API đọc/ghi cho UI.
+"""FastAPI: UI duyệt/đăng (`/`), báo cáo (`/report`), vận hành (`/ops`) và API cho UI.
 
 Chạy bằng `aff serve`, mở http://127.0.0.1:8100 trên máy chạy hệ thống.
 """
@@ -6,11 +6,13 @@ Chạy bằng `aff serve`, mở http://127.0.0.1:8100 trên máy chạy hệ th�
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import Body, FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from sqlmodel import Session, select
 
+from backend.app.ops import build_router
 from backend.core.config import get_settings
 from backend.core.db import init_db, make_engine
 from backend.core.models import AffiliateLink, Channel, Product, Video
@@ -32,6 +34,16 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="future — affiliate Shopee", lifespan=lifespan)
+app.include_router(build_router(engine))
+
+
+@app.middleware("http")
+async def same_origin_only(request: Request, call_next):
+    """UI không có đăng nhập: chặn trang web khác (mở cùng trình duyệt) gửi lệnh tới máy này."""
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD") and origin and urlsplit(origin).netloc != request.headers.get("host"):
+        return JSONResponse({"detail": "Yêu cầu từ trang web khác bị chặn."}, status_code=403)
+    return await call_next(request)
 
 
 def _do(fn):
@@ -51,6 +63,11 @@ def review_page() -> str:
 @app.get("/report", response_class=HTMLResponse)
 def report_page() -> str:
     return (STATIC / "report.html").read_text(encoding="utf-8")
+
+
+@app.get("/ops", response_class=HTMLResponse)
+def ops_page() -> str:
+    return (STATIC / "ops.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")
@@ -110,8 +127,8 @@ def reject(video_id: int, reason: str = Body(embed=True)) -> dict:
 
 
 @app.post("/api/videos/{video_id}/posted")
-def posted(video_id: int, url: str = Body(embed=True)) -> dict:
-    return {"status": "posted", "url": _do(lambda s: service.mark_posted(s, video_id, url)).url}
+def posted(video_id: int, url: str = Body(embed=True), ai_labeled: bool = Body(False, embed=True)) -> dict:
+    return {"status": "posted", "url": _do(lambda s: service.mark_posted(s, video_id, url, ai_labeled)).url}
 
 
 @app.post("/api/videos/{video_id}/pinned")
@@ -157,7 +174,7 @@ def report(days: int = 30, by: str = "channel") -> dict:
         raise HTTPException(400, f"by phải là một trong: {', '.join(GROUPS)}")
     since = date.today() - timedelta(days=days) if days > 0 else None
     with Session(engine) as s:
-        return {"since": since.isoformat() if since else None, "by": by, "totals": totals(s, since), "rows": breakdown(s, by, since)}
+        return {"since": since.isoformat() if since else None, "by": by, "totals": totals(s, since, get_settings().tax_rate), "rows": breakdown(s, by, since)}
 
 
 @app.post("/api/commissions")

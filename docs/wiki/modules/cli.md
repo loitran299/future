@@ -3,7 +3,7 @@ title: CLI aff và API
 summary: Lệnh aff (init-db, import-products, products, channel-add, channels, plan-day, import-links, make, night, videos, import-commissions, report, muse-probe, muse-usage, serve), chạy đêm bằng Task Scheduler, và các endpoint FastAPI.
 status: partial
 sources: [backend/cli.py, backend/app/main.py, backend/core/config.py, pyproject.toml, .env.example, scripts/night.ps1]
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # CLI `aff` và API
@@ -25,7 +25,7 @@ aff serve                                 # UI duyệt/đăng ở http://127.0.0
 
 ## Chạy đêm (tuần 3)
 
-`aff night [--date] [--workers N] [--no-plan]`: plan-day → đưa video có link vào hàng chờ → make → hàng chờ lần nữa → in tổng kết theo kênh (mỗi dòng có giờ). Video xong trước khi có short link nằm ở `composed`; sáng ra nhập link trên UI là vào hàng chờ.
+`aff night [--date] [--workers N] [--no-plan]` (`backend/pipeline/night.py`): có Open API thì đối soát + săn sản phẩm trước → kiểm tra máy → plan-day (kèm short link) → đưa video có link vào hàng chờ → make → hàng chờ lần nữa → in tổng kết theo kênh (mỗi dòng có giờ). Video xong trước khi có short link nằm ở `composed`; sáng ra nhập link trên UI là vào hàng chờ.
 
 Windows: `scripts/night.ps1` chạy `aff night` cho ngày đăng (chạy sau 12 giờ trưa thì là ngày mai), ghi `logs/night_<ngày>.log`. Đăng ký một lần:
 
@@ -42,8 +42,10 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `init-db` | Tạo DB SQLite (`data/affiliate.db`) |
 | `import-products FILE` | Nhập/cập nhật sản phẩm, chấm điểm ([sourcing](sourcing.md)) |
 | `products [--top N]` | Sản phẩm điểm cao nhất |
-| `channel-add CODE PLATFORM [--niche] [--quota] [--hours "11:30,19:00"] [--started-on YYYY-MM-DD] [--style classic/boxed/clean/pop/news] [--voice "..."] [--disable]` | Thêm/sửa kênh |
+| `channel-add CODE PLATFORM [--niche] [--keywords "dao, chảo"] [--quota] [--hours "11:30,19:00"] [--started-on YYYY-MM-DD] [--style classic/boxed/clean/pop/news] [--voice "..."] [--disable]` | Thêm/sửa kênh |
 | `channels` | Liệt kê kênh |
+| `violation-add CODE KIND [--note] [--pause N]` | Ghi vi phạm, kênh tự giảm nhịp ([ops-page](ops-page.md)) |
+| `hunt` · `make-links [--date]` · `sync-commissions [--days]` | Shopee Open API ([shopee-api](shopee-api.md)) |
 | `channel-kit CODE [--no-images]` | Bộ dựng kênh mới ([channel-setup](../workflows/channel-setup.md)) |
 | `plan-day [--date]` | Lên kế hoạch ngày + xuất file link ([links](links.md)) |
 | `import-links FILE [--date]` | Nhập short link, đưa video đã ghép vào hàng chờ |
@@ -58,7 +60,7 @@ Cần muse-bridge đang chạy và máy không ngủ trong đêm.
 | `serve` | UI duyệt/đăng + API ở `AFF_HOST:AFF_PORT` (mặc định 127.0.0.1:8100) |
 
 ## API
-Đọc: `GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`. UI duyệt/đăng: `GET /` và `/api/...`, xem [review-and-post](../workflows/review-and-post.md). Báo cáo: `GET /report`, `GET /api/report?days=&by=`, `POST /api/commissions` (`{"csv": "..."}`), xem [reconcile](../workflows/reconcile.md).
+Trang Vận hành: `GET /ops`, `/api/ops/...` ([ops-page](ops-page.md)). Đọc: `GET /health` · `GET /products?limit=` · `GET /channels` · `GET /days/{YYYY-MM-DD}/videos`. UI duyệt/đăng: `GET /` và `/api/...`, xem [review-and-post](../workflows/review-and-post.md). Báo cáo: `GET /report`, `GET /api/report?days=&by=`, `POST /api/commissions` (`{"csv": "..."}`), xem [reconcile](../workflows/reconcile.md).
 
 ## Liên quan
 - [overview](../architecture/overview.md) · [daily-run](../workflows/daily-run.md) · [tests](tests.md)

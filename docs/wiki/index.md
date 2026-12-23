@@ -1,14 +1,14 @@
 ---
 title: Wiki future — mục lục
 summary: Điểm vào của wiki. Mỗi trang 1 dòng; đọc trang này rồi chỉ mở trang cần.
-updated: 2026-12-01
+updated: 2026-12-23
 ---
 
 # Wiki future
 
 Wiki tri thức của repo theo kiểu **LLM-wiki** (mỗi trang một chủ đề, link tương đối nối các trang, `index.md` là mục lục, `log.md` là nhật ký). Cách cập nhật: [maintenance](maintenance.md).
 
-Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ), chạy đêm (`aff night`), UI duyệt/đăng, đối soát hoa hồng + báo cáo + Telegram. Chưa có: Open API Shopee, đăng tự động qua API chính thức.
+Trạng thái: `done` đã có code · `partial` có khung · `planned` mới là kế hoạch. Đã có code: săn sản phẩm (CSV), subid/link, client muse-bridge, sản xuất video (kịch bản → hình + giọng → ghép → hàng chờ), chạy đêm (`aff night`), UI duyệt/đăng, đối soát hoa hồng + báo cáo + Telegram, trang Vận hành, Shopee Open API (chưa thử với tài khoản thật). Chưa có: đăng nháp qua API chính thức của nền tảng.
 
 ## Nghiệp vụ
 - [goals](business/goals.md) — mục tiêu, KPI, ai làm gì, quyết định đã chốt ngày 30/11.
@@ -25,6 +25,8 @@ Trạng thái: `done` đã có code · `partial` có khung · `planned` mới l�
 ## Module code
 - [cli](modules/cli.md) — lệnh `aff`, chạy đêm bằng Task Scheduler, API; việc mỗi ngày khi chưa có Open API. `partial`
 - [sourcing](modules/sourcing.md) — nhập CSV sản phẩm, chấm điểm. `partial`
+- [shopee-api](modules/shopee-api.md) — Open API: săn sản phẩm, short link, kéo hoa hồng. `partial`
+- [ops-page](modules/ops-page.md) — trang `/ops`: chạy việc, sửa kênh, vi phạm, ngày sale. `done`
 - [links](modules/links.md) — plan_day, subid, xuất/nhập file link. `partial`
 - [platforms](modules/platforms.md) — caption/hashtag/CTA/giờ vàng/nhãn AI theo nền tảng, rải giờ đăng. `done`
 - [production](modules/production.md) — kịch bản, hình + giọng, ghép FFmpeg, runner, `aff make`. `partial`

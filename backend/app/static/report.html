@@ -66,6 +66,7 @@
       <option value="category">Theo ngành</option><option value="product">Theo sản phẩm</option><option value="video">Video có đơn</option>
     </select>
     <a href="/"><button>Về trang duyệt</button></a>
+    <a href="/ops"><button>Vận hành</button></a>
   </div>
 </header>
 <main>
@@ -93,7 +94,7 @@ async function load() {
   const d = await api(`/api/report?days=${$("days").value}&by=${$("by").value}`);
   const t = d.totals;
   $("kpis").innerHTML = [
-    ["Hoa hồng (không tính đơn huỷ)", vnd(t.commission_vnd)], ["Đã xác nhận", vnd(t.confirmed_vnd)], ["Đang chờ", vnd(t.pending_vnd)],
+    ["Hoa hồng (không tính đơn huỷ)", vnd(t.commission_vnd)], ["Ước tính sau thuế", vnd(t.net_vnd)], ["Đã xác nhận", vnd(t.confirmed_vnd)], ["Đang chờ", vnd(t.pending_vnd)],
     ["Số đơn", t.orders], ["Đơn huỷ", t.cancelled], ["Không khớp subid", vnd(t.unmatched_vnd)],
   ].map(([k, v]) => `<div class="kpi"><span class="meta">${k}</span><b>${v}</b></div>`).join("");
   $("rows").innerHTML = d.rows.length ? d.rows.map((r) => `<tr><td>${esc(r.key)}</td><td>${vnd(r.commission_vnd)}</td><td>${vnd(r.confirmed_vnd)}</td><td>${r.orders}</td><td>${r.posted}</td><td>${r.posted ? vnd(r.per_posted_vnd) : ""}</td></tr>`).join("")

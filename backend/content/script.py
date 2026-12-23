@@ -11,6 +11,7 @@ from backend.content.hooks import HookPattern, choose_hook, pick_patterns
 from backend.content.platforms import get_platform
 from backend.content.templates import BY_KEY, MULTI_TEMPLATES, TEMPLATES, Template
 from backend.core.models import Channel, Product, Video, VideoItem
+from backend.pipeline.campaign import script_note
 from backend.providers.base import LLMProvider
 
 MAX_WORDS = 70  # ~20–25 giây đọc
@@ -75,7 +76,7 @@ def _facts(product: Product) -> list[str]:
 
 
 def build_messages(product: Product, channel: Channel, template: Template, n_scenes: int, extras: list[Product] | None = None,
-                   hook_patterns: list[HookPattern] | None = None) -> list[dict]:
+                   hook_patterns: list[HookPattern] | None = None, sale_note: str = "") -> list[dict]:
     """Prompt viết kịch bản. `extras`: sản phẩm thêm của video nhiều sản phẩm (theo thứ tự)."""
     platform = get_platform(channel.platform)
     products = [product, *(extras or [])]
@@ -105,7 +106,7 @@ def build_messages(product: Product, channel: Channel, template: Template, n_sce
     )
     user = f"""Viết kịch bản video dọc 15–30 giây {what}.
 
-{chr(10).join(facts)}
+{chr(10).join([*facts, *([sale_note] if sale_note else [])])}
 Kênh: {channel.name or channel.code} (ngách: {channel.niche or 'tổng hợp'}), đăng trên {platform.name}
 Mẫu kịch bản: {template.name}: {guide}
 
@@ -160,7 +161,8 @@ def parse_script(raw: str | dict, template_key: str, n_scenes: int, max_words: i
     )
 
 
-def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path, n_scenes: int, hook_variants: int = 3) -> Script:
+def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path, n_scenes: int, hook_variants: int = 3,
+                 sale_lead_days: int = 0) -> Script:
     product = session.get(Product, video.product_id)
     channel = session.get(Channel, video.channel_id)
     extras = video_extras(session, video.id)
@@ -169,7 +171,7 @@ def write_script(session: Session, llm: LLMProvider, video: Video, workdir: Path
     else:
         template = BY_KEY.get(video.template) or pick_template(session, video)
     patterns = pick_patterns(video.id, hook_variants) if hook_variants > 1 else []
-    raw = llm.complete(build_messages(product, channel, template, n_scenes, extras, patterns), json_mode=True)
+    raw = llm.complete(build_messages(product, channel, template, n_scenes, extras, patterns, script_note(video.run_date, sale_lead_days)), json_mode=True)
     script = parse_script(raw, template.key, n_scenes, MULTI_MAX_WORDS if extras else MAX_WORDS)
     if len(script.hook_alternatives) > 1:
         best, scores = choose_hook(llm, script.hook_alternatives, product.name)

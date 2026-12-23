@@ -55,12 +55,15 @@ class Channel(SQLModel, table=True):
     platform: str  # shopee_video | tiktok | facebook | youtube | threads | ...
     name: str = ""
     niche: str = ""  # ngành/ngách, so khớp với Product.category (không phân biệt hoa thường)
+    keywords: str = ""  # từ khoá tìm sản phẩm qua Open API, cách nhau dấu phẩy; trống = dùng niche
     daily_quota: int = 2  # số bài tối đa mỗi ngày (Loi 01/12: 1–2 bài/kênh/ngày)
     post_hours: str = ""  # giờ đăng của kênh, vd "11:30,19:00,21:00"; trống = giờ vàng mặc định của nền tảng
     started_on: date | None = None  # ngày kênh bắt đầu đăng; trống = ngày thêm kênh. Dùng để giới hạn bài khi nuôi kênh
     video_style: str = ""  # phong cách hình (backend/compose/styles.py); trống = tự chọn theo mã kênh
     voice_style: str = ""  # gợi ý giọng đọc cố định của kênh, vd "giọng nữ trẻ, vui, nói nhanh"
     enabled: bool = True
+    slow_until: date | None = None  # bị nhắc vi phạm: tới hết ngày này chỉ làm 1 video/ngày
+    paused_until: date | None = None  # tạm nghỉ: tới hết ngày này không làm video
     created_at: datetime = Field(default_factory=_now)
 
 
@@ -77,10 +80,10 @@ class Video(SQLModel, table=True):
     hook_pattern: str = ""  # kiểu hook đã chọn (backend/content/hooks.py)
     attempts: int = 0  # số lần lỗi ở bước hiện tại; quá AFF_MAX_ATTEMPTS thì chuyển failed
     error: str | None = None
-    reject_reason: str = ""
+    reject_reason: str = ""  # lý do người duyệt bỏ video (sai sản phẩm, giọng lỗi, nhàm...)
     frame_hash: str = ""  # mã 3 khung hình để phát hiện video gần giống (backend/ops/dedup.py)
     dup_of: int | None = None  # id video gần giống nhất (chỉ cảnh báo trên trang duyệt)
-    post_slot: str = ""  # giờ nên đăng (HH:MM), gán khi vào hàng chờ  # lý do người duyệt bỏ video (sai sản phẩm, giọng lỗi, nhàm...)
+    post_slot: str = ""  # giờ nên đăng (HH:MM), gán khi vào hàng chờ
     workdir: str = ""  # thư mục chứa file của video (tương đối với AFF_OUTPUT_DIR)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
@@ -120,7 +123,19 @@ class Post(SQLModel, table=True):
     channel_id: int = Field(foreign_key="channel.id", index=True)
     url: str = ""  # URL bài trên nền tảng, người dán vào UI
     posted_at: datetime = Field(default_factory=_now, index=True)
+    ai_labeled: bool = False  # người đăng xác nhận đã bật nhãn nội dung AI trên nền tảng
     comment_pinned: bool = False  # đã dán và ghim comment link dưới bài chưa
+    created_at: datetime = Field(default_factory=_now)
+
+
+class Violation(SQLModel, table=True):
+    """Nhật ký vi phạm/cảnh báo nền tảng gửi cho kênh, người nhập tay trên trang Vận hành."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    channel_id: int = Field(foreign_key="channel.id", index=True)
+    happened_on: date = Field(index=True)
+    kind: str = ""  # xem backend/channels/service.py VIOLATION_KINDS
+    note: str = ""
     created_at: datetime = Field(default_factory=_now)
 
 

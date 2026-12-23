@@ -3,7 +3,7 @@
 Tên cột linh hoạt (tiếng Việt/Anh, có dấu hay không). Mỗi dòng là một sản phẩm trong đơn;
 khoá là (mã đơn, item id + model id), nên nhập lại báo cáo mới hơn chỉ cập nhật trạng thái
 và tiền. Subid của mình (`kenh_ngay_vID`) được tìm trong mọi cột Sub_id, kể cả khi Shopee
-gộp các sub id bằng dấu "-".
+gộp các sub id bằng dấu "-" hay tách mỗi phần một cột.
 
 Tên cột thật cần đối chiếu với file xuất thật khi có tài khoản; thêm bí danh vào `ALIASES`.
 """
@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlmodel import Session, select
 
+from backend.links.subid import normalize_subid
 from backend.core.models import AffiliateLink, Channel, Commission, CommissionStatus, Video
 from backend.sourcing.csv_source import _key, parse_int
 
@@ -34,9 +35,8 @@ ALIASES: dict[str, list[str]] = {
                    "Hoa hồng", "commission", "Tổng hoa hồng đơn hàng(₫)", "order total commission"],
     "ordered_at": ["Thời Gian Đặt Hàng", "Thời gian đặt hàng", "purchase time", "order time", "order date", "Ngày đặt hàng"],
 }
-_SUBID_IN_TEXT = re.compile(r"(?<![a-z0-9])([a-z0-9]{2,16}_\d{8}_v\d+)(?![0-9])")
 VN_TZ = timezone(timedelta(hours=7))  # giờ trong báo cáo Shopee Việt Nam
-_CANCELLED = ("huy", "cancel", "chuathanhtoan", "unpaid", "hoantien", "trahang", "refund", "invalid", "khonghople")
+_CANCELLED = ("huy", "cancel", "chuathanhtoan", "unpaid", "hoantien", "trahang", "refund", "invalid", "khonghople", "fraud")
 _COMPLETED = ("hoanthanh", "completed", "dahoanthanh", "daxacnhan", "confirmed", "paid", "dathanhtoan")
 
 
@@ -47,6 +47,20 @@ class ImportResult:
     updated: int = 0
     matched: int = 0  # dòng có subid của mình
     unmatched_subids: list[str] = field(default_factory=list)  # subid đúng dạng nhưng không có trong DB
+
+
+@dataclass
+class OrderRow:
+    """Một dòng sản phẩm trong đơn, từ CSV hoặc Open API."""
+
+    order_id: str
+    item_key: str
+    item_name: str = ""
+    status_raw: str = ""
+    commission_vnd: int = 0
+    order_value_vnd: int = 0
+    ordered_at: datetime | None = None
+    subid: str = ""
 
 
 def parse_money(text: str) -> int:
@@ -80,10 +94,9 @@ def _parse_time(text: str) -> datetime | None:
 
 def find_subid(rec: dict[str, str], subid_cols: list[str]) -> str:
     for c in subid_cols:
-        m = _SUBID_IN_TEXT.search((rec.get(c) or "").strip().lower())
-        if m:
-            return m.group(1)
-    return ""
+        if found := normalize_subid(rec.get(c) or ""):
+            return found
+    return normalize_subid("-".join((rec.get(c) or "").strip() for c in subid_cols))
 
 
 def import_commissions(session: Session, text: str) -> ImportResult:
@@ -103,32 +116,47 @@ def import_commissions(session: Session, text: str) -> ImportResult:
     def get(rec, fld):
         return (rec.get(col[fld]) or "").strip() if fld in col else ""
 
-    links = {l.subid: l for l in session.exec(select(AffiliateLink))}
-    codes = {c.id: c.code for c in session.exec(select(Channel))}
-    res = ImportResult()
-    now = datetime.now(timezone.utc)
+    rows = []
     for rec in reader:
         order_id = get(rec, "order_id")
         if not order_id:
             continue
-        res.rows += 1
-        item_key = "-".join(x for x in (get(rec, "item_id"), get(rec, "model_id")) if x)
-        c = session.exec(select(Commission).where(Commission.order_id == order_id, Commission.item_key == item_key)).first()
-        if c is None:
-            c = Commission(order_id=order_id, item_key=item_key)
-            res.added += 1
-        else:
-            res.updated += 1
-        c.item_name = get(rec, "item_name")[:300]
-        c.status_raw = get(rec, "status")[:100]
-        c.status = map_status(c.status_raw)
-        c.commission_vnd = parse_money(get(rec, "commission"))
         value = parse_money(get(rec, "order_value"))
         if not value and get(rec, "price"):
             value = parse_money(get(rec, "price")) * max(parse_int(get(rec, "qty")), 1)
-        c.order_value_vnd = value
-        c.ordered_at = _parse_time(get(rec, "ordered_at")) or c.ordered_at
-        c.subid = find_subid(rec, subid_cols)
+        rows.append(OrderRow(
+            order_id=order_id,
+            item_key="-".join(x for x in (get(rec, "item_id"), get(rec, "model_id")) if x),
+            item_name=get(rec, "item_name"),
+            status_raw=get(rec, "status"),
+            commission_vnd=parse_money(get(rec, "commission")),
+            order_value_vnd=value,
+            ordered_at=_parse_time(get(rec, "ordered_at")),
+            subid=find_subid(rec, subid_cols),
+        ))
+    return save_orders(session, rows)
+
+
+def save_orders(session: Session, rows: list[OrderRow]) -> ImportResult:
+    """Thêm hoặc cập nhật theo (mã đơn, item_key), khớp subid với video."""
+    links = {l.subid: l for l in session.exec(select(AffiliateLink))}
+    codes = {c.id: c.code for c in session.exec(select(Channel))}
+    res = ImportResult()
+    now = datetime.now(timezone.utc)
+    for r in rows:
+        res.rows += 1
+        c = session.exec(select(Commission).where(Commission.order_id == r.order_id, Commission.item_key == r.item_key)).first()
+        if c is None:
+            c = Commission(order_id=r.order_id, item_key=r.item_key)
+            res.added += 1
+        else:
+            res.updated += 1
+        c.item_name = r.item_name[:300]
+        c.status_raw = r.status_raw[:100]
+        c.status = map_status(c.status_raw)
+        c.commission_vnd, c.order_value_vnd = r.commission_vnd, r.order_value_vnd
+        c.ordered_at = r.ordered_at or c.ordered_at
+        c.subid = r.subid
         link = links.get(c.subid)
         if link:
             c.video_id = link.video_id
