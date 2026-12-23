@@ -103,6 +103,12 @@ def test_music_by_mood(tmp_path):
     assert pick_music(tmp_path, 1, "soi").name == "c.mp3"
 
 
+def test_env_example_is_valid():
+    """Chép .env.example thành .env thì chạy được, ô nhạc trống nghĩa là không có nhạc."""
+    s = config.Settings(_env_file=".env.example")
+    assert s.music_dir is None and not s.shopee_ready and s.render_concurrency == 2
+
+
 def _volume(path, start, seconds) -> float:
     err = subprocess.run(["ffmpeg", "-hide_banner", "-ss", str(start), "-t", str(seconds), "-i", str(path), "-af", "highpass=f=2000,volumedetect", "-f", "null", "-"],
                          capture_output=True, text=True).stderr

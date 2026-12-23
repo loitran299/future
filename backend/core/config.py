@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -67,6 +68,12 @@ class Settings(BaseSettings):
     tax_rate: float = 0.10  # thuế Shopee khấu trừ trên hoa hồng (từ 10/2026), để ước tính thực nhận
     telegram_bot_token: str = ""  # để trống = không gửi Telegram
     telegram_chat_id: str = ""
+
+    @field_validator("music_dir", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        """`AFF_MUSIC_DIR=` để trống trong .env là không có nhạc, không phải thư mục hiện tại."""
+        return v or None
 
     @property
     def shopee_ready(self) -> bool:
